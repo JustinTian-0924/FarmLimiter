@@ -1,0 +1,66 @@
+enabled: true
+
+merge:
+  # How often the plugin scans dropped items.
+  # 100 ticks = 5 seconds.
+  interval-ticks: 100
+
+  # Nearby search range.
+  # Bukkit's getNearbyEntities uses a box-like area, which is close enough
+  # and easier to implement efficiently.
+  radius-blocks: 5.0
+
+  # Maximum virtual amount in one dropped item entity.
+  max-stack-amount: 16384
+
+  # Maximum merge operations per scan.
+  # This prevents one scan from doing too much work on very busy servers.
+  max-merges-per-run: 255
+
+display:
+  enabled: true
+
+  # If true, always show custom name for managed item stacks.
+  # If false, only show when amount is greater than the vanilla max stack size.
+  always-show: true
+
+  # Display format.
+  # Available placeholders:
+  # {item}, {amount}
+  format: "{item} x {amount}"
+
+pickup:
+  # Split oversized item stacks into vanilla-legal stacks when a player picks them up.
+  split-oversized-stacks: true
+  # Play vanilla pickup sound when custom pickup succeeds.
+  play-pickup-sound: true
+
+  split-on-inventory-pickup: true
+
+lifetime:
+  # Hard lifetime based on the first drop time.
+  # Even if the item keeps merging, it will be removed after this time.
+  first-drop-max-age-seconds: 3600
+
+  # Idle lifetime based on the last merge time.
+  # If an item does not merge for this long, it will be removed.
+  last-merge-max-age-seconds: 900
+
+  # Prevent vanilla item despawn and let this module control lifetime.
+  use-custom-despawn: true
+
+world-filter:
+  # BLACKLIST or WHITELIST
+  mode: "BLACKLIST"
+
+  # BLACKLIST: worlds here are ignored.
+  # WHITELIST: only worlds here are processed.
+  worlds: []
+
+item-filter:
+  # Materials that should never be merged.
+  ignored-materials:
+    - "AIR"
+
+debug:
+  enabled: false

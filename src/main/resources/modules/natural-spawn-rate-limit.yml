@@ -60,86 +60,81 @@ total:
 per-entity:
   ZOMBIE:
     # Maximum spawn resource for this entity in each chunk.
-    max-resource: 80
+    max-resource: 200
     # Amount of entity resource restored each regeneration cycle.
     regen-amount: 8
     # Seconds between each entity resource regeneration cycle.
-    regen-interval-seconds: 600
+    regen-interval-seconds: 120
 
   SKELETON:
-    max-resource: 120
+    max-resource: 160
     regen-interval-seconds: 120
     regen-amount: 8
 
   CREEPER:
-    max-resource: 60
+    max-resource: 120
     regen-interval-seconds: 120
     regen-amount: 4
 
   SPIDER:
-    max-resource: 100
+    max-resource: 160
     regen-interval-seconds: 120
     regen-amount: 6
 
   GHAST:
-    max-resource: 18
-    regen-interval-seconds: 180
+    max-resource: 36
+    regen-interval-seconds: 120
     regen-amount: 1
 
   WITHER_SKELETON:
-    max-resource: 40
+    max-resource: 60
     regen-interval-seconds: 120
     regen-amount: 2
 
   SLIME:
     max-resource: 300
-    regen-interval-seconds: 30
-    regen-amount: 8
-
-  SILVERFISH:
-    max-resource: 1500
-    regen-interval-seconds: 10
+    regen-interval-seconds: 60
     regen-amount: 8
 
   PILLAGER:
-    max-resource: 80
-    regen-interval-seconds: 30
-    regen-amount: 4
-
-  VINDICATOR:
-    max-resource: 80
-    regen-interval-seconds: 120
-    regen-amount: 3
-
-  EVOKER:
-    max-resource: 40
-    regen-interval-seconds: 120
+    max-resource: 128
+    regen-interval-seconds: 60
     regen-amount: 2
 
+  VINDICATOR:
+    max-resource: 128
+    regen-interval-seconds: 60
+    regen-amount: 2
+
+  EVOKER:
+    max-resource: 72
+    regen-interval-seconds: 60
+    regen-amount: 1
+
   RAVAGER:
-    max-resource: 20
-    regen-interval-seconds: 120
+    max-resource: 32
+    regen-interval-seconds: 60
     regen-amount: 1
 
   WITCH:
-    max-resource: 24
-    regen-interval-seconds: 120
-    regen-amount: 2
+    max-resource: 32
+    regen-interval-seconds: 60
+    regen-amount: 1
 
   IRON_GOLEM:
-    max-resource: 32
-    regen-interval-seconds: 120
+    max-resource: 64
+    regen-interval-seconds: 80
     regen-amount: 1
 
   WARDEN:
-    max-resource: 12
-    regen-interval-seconds: 120
+    max-resource: 24
+    regen-interval-seconds: 80
     regen-amount: 1
 
   HOGLIN:
     max-resource: 90
     regen-interval-seconds: 120
-    regen-amount: 4
+    regen-amount: 3
 
   ZOMBIFIED_PIGLIN:
     max-resource: 180
@@ -147,13 +142,13 @@ per-entity:
     regen-amount: 3
 
   ENDERMAN:
-    max-resource: 250
-    regen-interval-seconds: 30
+    max-resource: 180
+    regen-interval-seconds: 60
     regen-amount: 4
 
   GUARDIAN:
     max-resource: 180
-    regen-interval-seconds: 30
+    regen-interval-seconds: 60
     regen-amount: 2
 
   COD:
@@ -177,22 +172,22 @@ per-entity:
     regen-amount: 2
 
   ALLAY:
-    max-resource: 12
+    max-resource: 24
     regen-interval-seconds: 120
     regen-amount: 2
 
   SHULKER:
-    max-resource: 16
+    max-resource: 64
     regen-interval-seconds: 120
     regen-amount: 2
 
   SQUID:
-    max-resource: 32
+    max-resource: 64
     regen-interval-seconds: 60
     regen-amount: 2
 
   GLOWING_SQUID:
-    max-resource: 32
+    max-resource: 64
     regen-interval-seconds: 60
     regen-amount: 2
 

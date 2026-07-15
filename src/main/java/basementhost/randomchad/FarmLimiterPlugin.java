@@ -10,6 +10,9 @@ import basementhost.randomchad.chunkmobunload.ChunkMobUnloadManager;
 import basementhost.randomchad.chunkmobunload.ChunkMobUnloadTask;
 import basementhost.randomchad.fish.FishListener;
 import basementhost.randomchad.fish.FishManager;
+import basementhost.randomchad.itemstacking.ItemStackingListener;
+import basementhost.randomchad.itemstacking.ItemStackingManager;
+import basementhost.randomchad.itemstacking.ItemStackingTask;
 import basementhost.randomchad.lang.LangManager;
 import basementhost.randomchad.natural.NaturalSpawnListener;
 import basementhost.randomchad.natural.NaturalSpawnManager;
@@ -30,6 +33,8 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 	private ChunkMobUnloadTask chunkMobUnloadTask;
 	private ChunkLoaderLimitManager chunkLoaderLimitManager;
 	private ChunkLoaderLimitTask chunkLoaderLimitTask;
+	private ItemStackingManager itemStackingManager;
+	private ItemStackingTask itemStackingTask;
 
 	private int saveTaskId = -1;
 	private int cleanupTaskId = -1;
@@ -55,6 +60,9 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 
 		chunkLoaderLimitManager = new ChunkLoaderLimitManager(this);
 		chunkLoaderLimitManager.load();
+
+		itemStackingManager = new ItemStackingManager(this);
+		itemStackingManager.load();
 
 		langManager = new LangManager(this);
 		langManager.load();
@@ -87,6 +95,10 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 				new ChunkLoaderLimitListener(this),
 				this
 		);
+		getServer().getPluginManager().registerEvents(
+				new ItemStackingListener(this),
+				this
+		);
 
 		FarmLimiterCommand farmLimiterCommand = new FarmLimiterCommand(
 				this,
@@ -106,6 +118,7 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 		startAutoSaveTask();
 		startCleanupTask();
 		restartChunkMobUnloadTask();
+		restartItemStackingTask();
 
 		getLogger().info("FarmLimiter Plugin Enabled!");
 	}
@@ -179,6 +192,10 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 			chunkLoaderLimitTask.cancel();
 		}
 
+		if (itemStackingTask != null) {
+			itemStackingTask.cancel();
+		}
+
 		getLogger().info("FarmLimiter Plugin Disabled!");
 	}
 
@@ -202,6 +219,11 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 		return chunkLoaderLimitManager;
 	}
 
+	public ItemStackingManager getItemStackingManager() {
+		return itemStackingManager;
+	}
+
+
 	public void restartChunkMobUnloadTask() {
 		if (chunkMobUnloadTask != null) {
 			chunkMobUnloadTask.cancel();
@@ -223,6 +245,21 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 				this,
 				20L * chunkLoaderLimitManager.getCheckIntervalSeconds(),
 				20L * chunkLoaderLimitManager.getCheckIntervalSeconds()
+		);
+	}
+
+	public void restartItemStackingTask() {
+		if (itemStackingTask != null) {
+			itemStackingTask.cancel();
+		}
+		if (itemStackingManager == null || !itemStackingManager.isEnabled()) {
+			return;
+		}
+		itemStackingTask = new ItemStackingTask(this);
+		itemStackingTask.runTaskTimer(
+				this,
+				itemStackingManager.getMergeIntervalTicks(),
+				itemStackingManager.getMergeIntervalTicks()
 		);
 	}
 }

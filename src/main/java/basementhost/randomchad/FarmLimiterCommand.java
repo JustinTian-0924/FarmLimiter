@@ -151,9 +151,10 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		breedingLimitManager.load();
 		plugin.getChunkMobUnloadManager().load();
 		plugin.getChunkLoaderLimitManager().load();
-
+		plugin.getItemStackingManager().load();
 		plugin.restartChunkMobUnloadTask();
 		plugin.restartChunkLoaderLimitTask();
+		plugin.restartItemStackingTask();
 
 		sender.sendMessage(lang("command.reload-success"));
 	}

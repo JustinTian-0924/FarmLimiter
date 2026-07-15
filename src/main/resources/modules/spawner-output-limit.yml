@@ -12,7 +12,7 @@ debug:
 # Default resource settings for all spawners.
 default:
   # Resource amount given to a newly placed or newly discovered spawner.
-  initial-resource: 250
+  initial-resource: 300
 
   # Maximum resource this spawner can regenerate to.
   max-resource: 1000
