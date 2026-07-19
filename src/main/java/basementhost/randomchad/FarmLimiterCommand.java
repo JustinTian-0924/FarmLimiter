@@ -1708,6 +1708,21 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		sender.sendMessage(lang("itemstacking.status-item-filter", Map.of(
 				"value", plugin.getItemStackingManager().getItemFilterText()
 		)));
+		sender.sendMessage(lang("itemstacking.status-max-items-per-run", Map.of(
+				"value", plugin.getItemStackingManager().getMaxItemsPerRun()
+		)));
+		sender.sendMessage(lang("itemstacking.status-min-item-age", Map.of(
+				"value", plugin.getItemStackingManager().getMinItemAgeTicksBeforeMerge()
+		)));
+		sender.sendMessage(lang("itemstacking.status-max-nearby-checks", Map.of(
+				"value", plugin.getItemStackingManager().getMaxNearbyChecksPerItem()
+		)));
+		sender.sendMessage(lang("itemstacking.status-chunk-batch-scan", Map.of(
+				"value", plugin.getItemStackingManager().shouldUseChunkBatchScan()
+		)));
+		sender.sendMessage(lang("itemstacking.status-max-chunks-per-run", Map.of(
+				"value", plugin.getItemStackingManager().getMaxChunksPerWorldPerRun()
+		)));
 	}
 
 	private void handleItemStackingDebug(CommandSender sender) {
@@ -1763,6 +1778,21 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		)));
 		sender.sendMessage(lang("itemstacking.debug-item-filter", Map.of(
 				"value", manager.getItemFilterText()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-max-items-per-run", Map.of(
+				"value", manager.getMaxItemsPerRun()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-min-item-age", Map.of(
+				"value", manager.getMinItemAgeTicksBeforeMerge()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-max-nearby-checks", Map.of(
+				"value", manager.getMaxNearbyChecksPerItem()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-chunk-batch-scan", Map.of(
+				"value", manager.shouldUseChunkBatchScan()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-max-chunks-per-run", Map.of(
+				"value", manager.getMaxChunksPerWorldPerRun()
 		)));
 	}
 

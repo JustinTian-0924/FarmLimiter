@@ -82,6 +82,26 @@ public class ItemStackingManager {
 		return Math.max(1, moduleConfig.getInt("merge.max-merges-per-run", 500));
 	}
 
+	public int getMaxItemsPerRun() {
+		return Math.max(1, moduleConfig.getInt("performance.max-items-per-run", 1024));
+	}
+
+	public int getMinItemAgeTicksBeforeMerge() {
+		return Math.max(0, moduleConfig.getInt("performance.min-item-age-ticks-before-merge", 20));
+	}
+
+	public int getMaxNearbyChecksPerItem() {
+		return Math.max(1, moduleConfig.getInt("performance.max-nearby-checks-per-item", 16));
+	}
+
+	public boolean shouldUseChunkBatchScan() {
+		return moduleConfig.getBoolean("scan.use-chunk-batch-scan", true);
+	}
+
+	public int getMaxChunksPerWorldPerRun() {
+		return Math.max(1, moduleConfig.getInt("scan.max-chunks-per-world-per-run", 32));
+	}
+
 	public boolean isDisplayEnabled() {
 		return moduleConfig.getBoolean("display.enabled", true);
 	}

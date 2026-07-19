@@ -1,6 +1,7 @@
 package basementhost.randomchad.itemstacking;
 
 import basementhost.randomchad.FarmLimiterPlugin;
+import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Item;
@@ -17,6 +18,7 @@ public class ItemStackingTask extends BukkitRunnable {
 	private final FarmLimiterPlugin plugin;
 	private final ItemStackingManager itemStackingManager;
 	private final ItemStackingUtil itemStackingUtil = new ItemStackingUtil();
+	private final java.util.Map<String, Integer> worldChunkScanCursor = new java.util.HashMap<>();
 
 	public ItemStackingTask(FarmLimiterPlugin plugin) {
 		this.plugin = plugin;
@@ -30,33 +32,180 @@ public class ItemStackingTask extends BukkitRunnable {
 		}
 
 		int mergesThisRun = 0;
+		int itemsProcessedThisRun = 0;
 
 		for (World world : plugin.getServer().getWorlds()) {
+			if (mergesThisRun >= itemStackingManager.getMaxMergesPerRun()) {
+				return;
+			}
+
+			if (itemsProcessedThisRun >= itemStackingManager.getMaxItemsPerRun()) {
+				return;
+			}
+
 			if (!itemStackingManager.isWorldAllowed(world)) {
 				continue;
 			}
 
-			List<Item> items = new ArrayList<>(world.getEntitiesByClass(Item.class));
+			ScanResult result = processWorldByChunks(
+					world,
+					itemStackingManager.getMaxItemsPerRun() - itemsProcessedThisRun,
+					itemStackingManager.getMaxMergesPerRun() - mergesThisRun
+			);
 
-			for (Item item : items) {
-				if (mergesThisRun >= itemStackingManager.getMaxMergesPerRun()) {
-					return;
-				}
+			itemsProcessedThisRun += result.itemsProcessed;
+			mergesThisRun += result.merges;
 
-				if (!isProcessable(item)) {
-					continue;
-				}
+			if (mergesThisRun >= itemStackingManager.getMaxMergesPerRun()) {
+				return;
+			}
 
-				initializeTrackedItemIfNeeded(item);
-
-				if (removeIfExpired(item)) {
-					continue;
-				}
-
-				mergesThisRun += mergeNearbyItems(item);
-				itemStackingUtil.updateDisplayName(item, itemStackingManager);
+			if (itemsProcessedThisRun >= itemStackingManager.getMaxItemsPerRun()) {
+				return;
 			}
 		}
+	}
+
+	private ScanResult processWorldByChunks(World world, int itemBudget, int mergeBudget) {
+		if (!itemStackingManager.shouldUseChunkBatchScan()) {
+			return processWorldByEntityScan(world, itemBudget, mergeBudget);
+		}
+
+		Chunk[] loadedChunks = world.getLoadedChunks();
+
+		if (loadedChunks.length == 0) {
+			return new ScanResult(0, 0);
+		}
+
+		int maxChunksPerRun = Math.min(
+				itemStackingManager.getMaxChunksPerWorldPerRun(),
+				loadedChunks.length
+		);
+
+		String worldKey = world.getUID().toString();
+		int startIndex = worldChunkScanCursor.getOrDefault(worldKey, 0);
+
+		int processedChunks = 0;
+		int itemsProcessed = 0;
+		int merges = 0;
+
+		int currentIndex = startIndex;
+
+		while (processedChunks < maxChunksPerRun
+				&& itemsProcessed < itemBudget
+				&& merges < mergeBudget) {
+
+			Chunk chunk = loadedChunks[currentIndex];
+
+			ScanResult chunkResult = processChunk(chunk, itemBudget - itemsProcessed, mergeBudget - merges);
+
+			itemsProcessed += chunkResult.itemsProcessed;
+			merges += chunkResult.merges;
+
+			processedChunks++;
+			currentIndex++;
+
+			if (currentIndex >= loadedChunks.length) {
+				currentIndex = 0;
+			}
+		}
+
+		worldChunkScanCursor.put(worldKey, currentIndex);
+
+		return new ScanResult(itemsProcessed, merges);
+	}
+
+	private ScanResult processWorldByEntityScan(World world, int itemBudget, int mergeBudget) {
+		int itemsProcessed = 0;
+		int merges = 0;
+
+		List<Item> items = new ArrayList<>(world.getEntitiesByClass(Item.class));
+
+		for (Item item : items) {
+			if (itemsProcessed >= itemBudget || merges >= mergeBudget) {
+				break;
+			}
+
+			itemsProcessed++;
+
+			if (!isProcessable(item)) {
+				continue;
+			}
+
+			initializeTrackedItemIfNeeded(item);
+
+			if (removeIfExpired(item)) {
+				continue;
+			}
+
+			if (isTooYoungToMerge(item)) {
+				continue;
+			}
+
+			merges += mergeNearbyItems(item, mergeBudget - merges);
+			itemStackingUtil.updateDisplayName(item, itemStackingManager);
+		}
+
+		return new ScanResult(itemsProcessed, merges);
+	}
+
+	private ScanResult processChunk(Chunk chunk, int itemBudget, int mergeBudget) {
+		int itemsProcessed = 0;
+		int merges = 0;
+
+		List<Item> items = new ArrayList<>();
+
+		for (Entity entity : chunk.getEntities()) {
+			if (entity instanceof Item item) {
+				items.add(item);
+			}
+		}
+
+		for (Item item : items) {
+			if (itemsProcessed >= itemBudget || merges >= mergeBudget) {
+				break;
+			}
+
+			itemsProcessed++;
+
+			if (!isProcessable(item)) {
+				continue;
+			}
+
+			initializeTrackedItemIfNeeded(item);
+
+			if (removeIfExpired(item)) {
+				continue;
+			}
+
+			if (isTooYoungToMerge(item)) {
+				continue;
+			}
+
+			merges += mergeNearbyItems(item, mergeBudget - merges);
+			itemStackingUtil.updateDisplayName(item, itemStackingManager);
+		}
+
+		return new ScanResult(itemsProcessed, merges);
+	}
+
+	private boolean isTooYoungToMerge(Item item) {
+		int minAgeTicks = itemStackingManager.getMinItemAgeTicksBeforeMerge();
+
+		if (minAgeTicks <= 0) {
+			return false;
+		}
+
+		long now = System.currentTimeMillis();
+		long minAgeMillis = minAgeTicks * 50L;
+
+		long firstDropTime = item.getPersistentDataContainer().getOrDefault(
+				itemStackingManager.getFirstDropTimeKey(),
+				PersistentDataType.LONG,
+				now
+		);
+
+		return now - firstDropTime < minAgeMillis;
 	}
 
 	private boolean isProcessable(Item item) {
@@ -147,7 +296,7 @@ public class ItemStackingTask extends BukkitRunnable {
 		return false;
 	}
 
-	private int mergeNearbyItems(Item baseItem) {
+	private int mergeNearbyItems(Item baseItem, int mergeBudgetRemaining) {
 		if (!isProcessable(baseItem)) {
 			return 0;
 		}
@@ -161,8 +310,20 @@ public class ItemStackingTask extends BukkitRunnable {
 
 		double radius = itemStackingManager.getMergeRadiusBlocks();
 		int merges = 0;
+		int nearbyChecks = 0;
+		int maxNearbyChecks = itemStackingManager.getMaxNearbyChecksPerItem();
 
 		for (Entity nearbyEntity : baseItem.getNearbyEntities(radius, radius, radius)) {
+			if (nearbyChecks >= maxNearbyChecks) {
+				break;
+			}
+
+			nearbyChecks++;
+
+			if (merges >= mergeBudgetRemaining) {
+				break;
+			}
+
 			if (!(nearbyEntity instanceof Item nearbyItem)) {
 				continue;
 			}
@@ -190,13 +351,18 @@ public class ItemStackingTask extends BukkitRunnable {
 			if (baseStack.getAmount() >= maxStackAmount) {
 				break;
 			}
-
-			if (merges >= itemStackingManager.getMaxMergesPerRun()) {
-				break;
-			}
 		}
 
 		return merges;
+	}
+
+	private static class ScanResult {
+		private final int itemsProcessed;
+		private final int merges;
+		private ScanResult(int itemsProcessed, int merges) {
+			this.itemsProcessed = itemsProcessed;
+			this.merges = merges;
+		}
 	}
 
 	private boolean mergeIntoBaseItem(Item baseItem, Item sourceItem) {

@@ -17,6 +17,23 @@ merge:
   # This prevents one scan from doing too much work on very busy servers.
   max-merges-per-run: 255
 
+performance:
+  # Maximum number of dropped items the merge task will process per run.
+  # This limits how much work one cycle can do.
+  max-items-per-run: 1024
+  # Newly spawned items will not be merged until they are older than this many ticks.
+  # 20 ticks = 1 second.
+  min-item-age-ticks-before-merge: 20
+  # Maximum number of nearby entities checked for each item during merge.
+  max-nearby-checks-per-item: 16
+
+scan:
+  # Whether the module scans dropped items by loaded chunks in batches.
+  # This is more performance-friendly than scanning all world entities at once.
+  use-chunk-batch-scan: true
+  # Maximum number of loaded chunks to scan per world in one task run.
+  max-chunks-per-world-per-run: 32
+
 display:
   enabled: true
 
