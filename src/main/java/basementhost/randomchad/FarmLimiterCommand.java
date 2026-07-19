@@ -8,6 +8,7 @@ import basementhost.randomchad.chunkmobunload.ChunkMobUnloadManager;
 import basementhost.randomchad.chunkmobunload.ChunkMobUnloadRule;
 import basementhost.randomchad.chunkmobunload.ChunkMobUnloadUtil;
 import basementhost.randomchad.fish.FishManager;
+import basementhost.randomchad.itemstacking.ItemStackingManager;
 import basementhost.randomchad.natural.NaturalSpawnManager;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Chunk;
@@ -123,6 +124,9 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 				handleChunkLoader(sender, args);
 				return true;
 
+			case "itemstacking":
+				handleItemStacking(sender, args);
+				return true;
 			default:
 				sender.sendMessage(lang("command.unknown-command", Map.of(
 						"label", label
@@ -759,6 +763,7 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 			suggestions.add("breeding");
 			suggestions.add("chunkmob");
 			suggestions.add("chunkloader");
+			suggestions.add("itemstacking");
 
 			if (sender.hasPermission("farmlimiter.admin")) {
 				suggestions.add("save");
@@ -769,6 +774,22 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 
 			return suggestions.stream()
 					.filter(s -> s.startsWith(input))
+					.toList();
+		}
+
+		if (args.length == 2 && args[0].equalsIgnoreCase("itemstacking")) {
+			List<String> suggestions = new ArrayList<>();
+
+			if (sender.hasPermission("farmlimiter.admin")) {
+				suggestions.add("status");
+				suggestions.add("debug");
+				suggestions.add("reload");
+			}
+
+			String input = args[1].toLowerCase(Locale.ROOT);
+
+			return suggestions.stream()
+					.filter(suggestion -> suggestion.toLowerCase(Locale.ROOT).startsWith(input))
 					.toList();
 		}
 
@@ -1106,6 +1127,7 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 
 		sender.sendMessage(lang("chunkloader.usage"));
 	}
+
 
 	private void handleChunkLoaderStatus(CommandSender sender, String[] args) {
 		if (!sender.hasPermission("farmlimiter.admin")) {
@@ -1616,5 +1638,137 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 
 		entity.remove();
 		return true;
+	}
+
+	private void handleItemStacking(CommandSender sender, String[] args) {
+		if (args.length >= 2 && args[1].equalsIgnoreCase("debug")) {
+			handleItemStackingDebug(sender);
+			return;
+		}
+
+		if (args.length >= 2 && args[1].equalsIgnoreCase("status")) {
+			handleItemStackingStatus(sender);
+			return;
+		}
+
+		if (args.length >= 2 && args[1].equalsIgnoreCase("reload")) {
+			handleItemStackingReload(sender);
+			return;
+		}
+
+		sender.sendMessage(lang("itemstacking.usage"));
+	}
+
+	private void handleItemStackingStatus(CommandSender sender) {
+		if (!sender.hasPermission("farmlimiter.admin")) {
+			sender.sendMessage(lang("command.no-permission"));
+			return;
+		}
+
+		sender.sendMessage(lang("itemstacking.status-header"));
+		sender.sendMessage(lang("itemstacking.status-enabled", Map.of(
+				"value", plugin.getItemStackingManager().isEnabled()
+		)));
+		sender.sendMessage(lang("itemstacking.status-debug", Map.of(
+				"value", plugin.getItemStackingManager().isDebugEnabled()
+		)));
+		sender.sendMessage(lang("itemstacking.status-merge-interval", Map.of(
+				"value", plugin.getItemStackingManager().getMergeIntervalTicks()
+		)));
+		sender.sendMessage(lang("itemstacking.status-merge-radius", Map.of(
+				"value", plugin.getItemStackingManager().getMergeRadiusBlocks()
+		)));
+		sender.sendMessage(lang("itemstacking.status-max-stack", Map.of(
+				"value", plugin.getItemStackingManager().getMaxStackAmount()
+		)));
+		sender.sendMessage(lang("itemstacking.status-max-merges", Map.of(
+				"value", plugin.getItemStackingManager().getMaxMergesPerRun()
+		)));
+		sender.sendMessage(lang("itemstacking.status-first-drop-ttl", Map.of(
+				"value", plugin.getItemStackingManager().getFirstDropMaxAgeSeconds()
+		)));
+		sender.sendMessage(lang("itemstacking.status-last-merge-ttl", Map.of(
+				"value", plugin.getItemStackingManager().getLastMergeMaxAgeSeconds()
+		)));
+		sender.sendMessage(lang("itemstacking.status-custom-despawn", Map.of(
+				"value", plugin.getItemStackingManager().shouldUseCustomDespawn()
+		)));
+		sender.sendMessage(lang("itemstacking.status-split-pickup", Map.of(
+				"value", plugin.getItemStackingManager().shouldSplitOversizedStacksOnPickup()
+		)));
+		sender.sendMessage(lang("itemstacking.status-split-inventory", Map.of(
+				"value", plugin.getItemStackingManager().shouldSplitOnInventoryPickup()
+		)));
+		sender.sendMessage(lang("itemstacking.status-world-filter-mode", Map.of(
+				"value", plugin.getItemStackingManager().getWorldFilterMode().name()
+		)));
+		sender.sendMessage(lang("itemstacking.status-ignored-materials", Map.of(
+				"value", plugin.getItemStackingManager().getIgnoredMaterialsText()
+		)));
+	}
+
+	private void handleItemStackingDebug(CommandSender sender) {
+		if (!sender.hasPermission("farmlimiter.admin")) {
+			sender.sendMessage(lang("command.no-permission"));
+			return;
+		}
+
+		ItemStackingManager manager = plugin.getItemStackingManager();
+
+		sender.sendMessage(lang("itemstacking.debug-header"));
+		sender.sendMessage(lang("itemstacking.debug-enabled", Map.of(
+				"value", manager.isEnabled()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-debug-enabled", Map.of(
+				"value", manager.isDebugEnabled()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-merge-interval", Map.of(
+				"value", manager.getMergeIntervalTicks()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-merge-radius", Map.of(
+				"value", manager.getMergeRadiusBlocks()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-max-stack", Map.of(
+				"value", manager.getMaxStackAmount()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-max-merges", Map.of(
+				"value", manager.getMaxMergesPerRun()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-first-drop-ttl", Map.of(
+				"value", manager.getFirstDropMaxAgeSeconds()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-last-merge-ttl", Map.of(
+				"value", manager.getLastMergeMaxAgeSeconds()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-custom-despawn", Map.of(
+				"value", manager.shouldUseCustomDespawn()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-split-pickup", Map.of(
+				"value", manager.shouldSplitOversizedStacksOnPickup()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-split-inventory", Map.of(
+				"value", manager.shouldSplitOnInventoryPickup()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-world-filter-mode", Map.of(
+				"value", manager.getWorldFilterMode().name()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-world-filter-worlds", Map.of(
+				"value", manager.getFilteredWorldsText()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-ignored-materials", Map.of(
+				"value", manager.getIgnoredMaterialsText()
+		)));
+	}
+
+	private void handleItemStackingReload(CommandSender sender) {
+		if (!sender.hasPermission("farmlimiter.admin")) {
+			sender.sendMessage(lang("command.no-permission"));
+			return;
+		}
+
+		plugin.getItemStackingManager().load();
+		plugin.restartItemStackingTask();
+
+		sender.sendMessage(lang("itemstacking.reload-success"));
 	}
 }

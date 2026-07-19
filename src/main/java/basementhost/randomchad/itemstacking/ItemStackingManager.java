@@ -11,6 +11,7 @@ import java.io.File;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 public class ItemStackingManager {
 
@@ -154,5 +155,26 @@ public class ItemStackingManager {
 
 	public File getConfigFile() {
 		return configFile;
+	}
+
+	public String getIgnoredMaterialsText() {
+		if (ignoredMaterials.isEmpty()) {
+			return "[]";
+		}
+
+		return ignoredMaterials.stream()
+				.map(Material::name)
+				.sorted()
+				.collect(Collectors.joining(", ", "[", "]"));
+	}
+
+	public String getFilteredWorldsText() {
+		if (filteredWorlds.isEmpty()) {
+			return "[]";
+		}
+
+		return filteredWorlds.stream()
+				.sorted()
+				.collect(Collectors.joining(", ", "[", "]"));
 	}
 }
