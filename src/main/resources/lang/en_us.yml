@@ -228,5 +228,6 @@ itemstacking:
   debug-world-filter-mode: "&7World filter mode: &e{value}"
   debug-world-filter-worlds: "&7Filtered worlds: &e{value}"
   debug-ignored-materials: "&7Ignored materials: &e{value}"
-
+  status-item-filter: "&7Item filter rules: &e{value}"
+  debug-item-filter: "&7Item filter rules: &e{value}"
   reload-success: "&aItem Stacking config reloaded."

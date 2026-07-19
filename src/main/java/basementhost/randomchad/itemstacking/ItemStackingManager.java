@@ -5,6 +5,9 @@ import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.Damageable;
+import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -152,6 +155,94 @@ public class ItemStackingManager {
 	public boolean isMaterialIgnored(Material material) {
 		return ignoredMaterials.contains(material);
 	}
+
+	public boolean shouldIgnoreCustomNamedItems() {
+		return moduleConfig.getBoolean("item-filter.ignore-custom-named-items", false);
+	}
+
+	public boolean shouldIgnoreLoreItems() {
+		return moduleConfig.getBoolean("item-filter.ignore-lore-items", false);
+	}
+
+	public boolean shouldIgnoreEnchantedItems() {
+		return moduleConfig.getBoolean("item-filter.ignore-enchanted-items", false);
+	}
+
+	public boolean shouldIgnoreDamagedItems() {
+		return moduleConfig.getBoolean("item-filter.ignore-damaged-items", false);
+	}
+
+	public boolean shouldIgnoreCustomModelDataItems() {
+		return moduleConfig.getBoolean("item-filter.ignore-custom-model-data-items", false);
+	}
+
+	public boolean shouldIgnoreShulkerBoxes() {
+		return moduleConfig.getBoolean("item-filter.ignore-shulker-boxes", true);
+	}
+
+	public boolean shouldIgnoreItemStack(ItemStack stack) {
+		if (stack == null || stack.getType().isAir()) {
+			return true;
+		}
+
+		Material material = stack.getType();
+
+		if (isMaterialIgnored(material)) {
+			return true;
+		}
+
+		if (shouldIgnoreShulkerBoxes() && isShulkerBox(material)) {
+			return true;
+		}
+
+		if (!stack.hasItemMeta()) {
+			return false;
+		}
+
+		ItemMeta meta = stack.getItemMeta();
+
+		if (meta == null) {
+			return false;
+		}
+
+		if (shouldIgnoreCustomNamedItems() && meta.hasDisplayName()) {
+			return true;
+		}
+
+		if (shouldIgnoreLoreItems() && meta.hasLore()) {
+			return true;
+		}
+
+		if (shouldIgnoreEnchantedItems() && meta.hasEnchants()) {
+			return true;
+		}
+
+		if (shouldIgnoreCustomModelDataItems() && meta.hasCustomModelData()) {
+			return true;
+		}
+
+		if (shouldIgnoreDamagedItems() && meta instanceof Damageable damageable && damageable.hasDamage()) {
+			return true;
+		}
+
+		return false;
+	}
+
+	private boolean isShulkerBox(Material material) {
+		String name = material.name();
+
+		return name.equals("SHULKER_BOX") || name.endsWith("_SHULKER_BOX");
+	}
+
+	public String getItemFilterText() {
+		return "customName=" + shouldIgnoreCustomNamedItems()
+				+ ", lore=" + shouldIgnoreLoreItems()
+				+ ", enchanted=" + shouldIgnoreEnchantedItems()
+				+ ", damaged=" + shouldIgnoreDamagedItems()
+				+ ", customModelData=" + shouldIgnoreCustomModelDataItems()
+				+ ", shulkerBoxes=" + shouldIgnoreShulkerBoxes();
+	}
+
 
 	public File getConfigFile() {
 		return configFile;

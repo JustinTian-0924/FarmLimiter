@@ -39,7 +39,7 @@ public class ItemStackingListener implements Listener {
 			return;
 		}
 
-		if (itemStackingManager.isMaterialIgnored(item.getItemStack().getType())) {
+		if (itemStackingManager.shouldIgnoreItemStack(item.getItemStack())) {
 			return;
 		}
 
@@ -107,7 +107,7 @@ public class ItemStackingListener implements Listener {
 			return;
 		}
 
-		if (itemStackingManager.isMaterialIgnored(groundStack.getType())) {
+		if (itemStackingManager.shouldIgnoreItemStack(groundStack)) {
 			return;
 		}
 
@@ -229,7 +229,7 @@ public class ItemStackingListener implements Listener {
 			return;
 		}
 
-		if (itemStackingManager.isMaterialIgnored(groundStack.getType())) {
+		if (itemStackingManager.shouldIgnoreItemStack(groundStack)) {
 			return;
 		}
 

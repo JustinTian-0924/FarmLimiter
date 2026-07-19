@@ -74,7 +74,7 @@ public class ItemStackingTask extends BukkitRunnable {
 			return false;
 		}
 
-		return !itemStackingManager.isMaterialIgnored(stack.getType());
+		return !itemStackingManager.shouldIgnoreItemStack(stack);
 	}
 
 	private void initializeTrackedItemIfNeeded(Item item) {

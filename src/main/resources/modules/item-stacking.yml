@@ -51,16 +51,36 @@ lifetime:
 
 world-filter:
   # BLACKLIST or WHITELIST
+  # BLACKLIST: worlds listed below are ignored.
+  # WHITELIST: only worlds listed below are processed.
   mode: "BLACKLIST"
 
-  # BLACKLIST: worlds here are ignored.
-  # WHITELIST: only worlds here are processed.
   worlds: []
 
 item-filter:
-  # Materials that should never be merged.
+  # Materials that should never be managed by this module.
   ignored-materials:
     - "AIR"
+
+  # If true, items with custom display names will not be merged or custom-picked-up.
+  ignore-custom-named-items: false
+
+  # If true, items with lore will not be merged or custom-picked-up.
+  ignore-lore-items: false
+
+  # If true, enchanted items will not be merged or custom-picked-up.
+  ignore-enchanted-items: false
+
+  # If true, damaged tools/weapons/armor will not be merged or custom-picked-up.
+  ignore-damaged-items: false
+
+  # If true, items with CustomModelData will not be merged or custom-picked-up.
+  # Useful for some custom item plugins.
+  ignore-custom-model-data-items: false
+
+  # If true, shulker boxes will not be merged.
+  # Recommended true for safety.
+  ignore-shulker-boxes: true
 
 debug:
   enabled: false

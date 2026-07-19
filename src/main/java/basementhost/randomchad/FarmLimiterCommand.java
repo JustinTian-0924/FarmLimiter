@@ -1705,6 +1705,9 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		sender.sendMessage(lang("itemstacking.status-ignored-materials", Map.of(
 				"value", plugin.getItemStackingManager().getIgnoredMaterialsText()
 		)));
+		sender.sendMessage(lang("itemstacking.status-item-filter", Map.of(
+				"value", plugin.getItemStackingManager().getItemFilterText()
+		)));
 	}
 
 	private void handleItemStackingDebug(CommandSender sender) {
@@ -1757,6 +1760,9 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		)));
 		sender.sendMessage(lang("itemstacking.debug-ignored-materials", Map.of(
 				"value", manager.getIgnoredMaterialsText()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-item-filter", Map.of(
+				"value", manager.getItemFilterText()
 		)));
 	}
 

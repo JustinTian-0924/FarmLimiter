@@ -226,5 +226,6 @@ itemstacking:
   debug-world-filter-mode: "&7世界过滤模式：&e{value}"
   debug-world-filter-worlds: "&7过滤世界列表：&e{value}"
   debug-ignored-materials: "&7忽略物品：&e{value}"
-
+  status-item-filter: "&7物品过滤规则：&e{value}"
+  debug-item-filter: "&7物品过滤规则：&e{value}"
   reload-success: "&aItem Stacking 配置已重新加载。"
