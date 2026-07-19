@@ -197,7 +197,7 @@ chunkloader:
   debug-portal-rate-break: "&7Break portal on exceed: &e{value}"
 
 itemstacking:
-  usage: "&eUsage: /fl itemstacking <status|debug|reload>"
+  usage: "&eUsage: /fl itemstacking <status|debug|reload|clear>"
   status-header: "&aItem Stacking status:"
   status-enabled: "&7Module enabled: &e{value}"
   status-debug: "&7Debug mode: &e{value}"
@@ -240,4 +240,11 @@ itemstacking:
   status-max-chunks-per-run: "&7Max chunks scanned per world per run: &e{value}"
   debug-chunk-batch-scan: "&7Chunk batch scan: &e{value}"
   debug-max-chunks-per-run: "&7Max chunks scanned per world per run: &e{value}"
+  clear-success: "&aRemoved &e{amount}&a dropped item entities."
+  status-chunk-limit-enabled: "&7Chunk item limit enabled: &e{value}"
+  status-chunk-limit-interval: "&7Chunk item limit interval: &e{value}&7 seconds"
+  status-max-items-per-chunk: "&7Max dropped item entities per chunk: &e{value}"
+  debug-chunk-limit-enabled: "&7Chunk item limit enabled: &e{value}"
+  debug-chunk-limit-interval: "&7Chunk item limit interval: &e{value}&7 seconds"
+  debug-max-items-per-chunk: "&7Max dropped item entities per chunk: &e{value}"
   reload-success: "&aItem Stacking config reloaded."

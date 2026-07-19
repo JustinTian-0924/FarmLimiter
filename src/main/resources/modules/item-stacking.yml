@@ -66,6 +66,34 @@ lifetime:
   # Prevent vanilla item despawn and let this module control lifetime.
   use-custom-despawn: true
 
+chunk-limit:
+  # Emergency safety cleaner for too many dropped item entities in one chunk.
+  enabled: true
+
+  # Check interval.
+  # 30 seconds is recommended for busy spawner farms.
+  interval-seconds: 30
+
+  # Maximum dropped item entities allowed in one chunk.
+  # This counts item entities, not virtual item amount.
+  max-items-per-chunk: 192
+
+  # If true, only worlds allowed by item-stacking world-filter are checked.
+  respect-world-filter: true
+
+  # If true, item-filter ignored items will not be removed by this emergency cleaner.
+  # Recommended false, because this cleaner is meant to handle emergency entity spam.
+  respect-item-filter: false
+
+  # OLDEST_FIRST or NEWEST_FIRST
+  remove-policy: "OLDEST_FIRST"
+
+  # Limit how many chunks are checked per run to avoid one cleanup being too heavy.
+  max-chunks-per-run: 1000
+
+  # Debug log when cleanup removes items.
+  debug: false
+
 world-filter:
   # BLACKLIST or WHITELIST
   # BLACKLIST: worlds listed below are ignored.

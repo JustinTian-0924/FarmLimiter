@@ -195,7 +195,7 @@ chunkloader:
   debug-portal-rate-break: "&7超限破坏传送门：&e{value}"
 
 itemstacking:
-  usage: "&e用法：/fl itemstacking <status|debug|reload>"
+  usage: "&e用法：/fl itemstacking <status|debug|reload|clear>"
   status-header: "&aItem Stacking 状态："
   status-enabled: "&7模块启用：&e{value}"
   status-debug: "&7调试模式：&e{value}"
@@ -238,4 +238,11 @@ itemstacking:
   status-max-chunks-per-run: "&7每个世界每轮最大扫描区块数：&e{value}"
   debug-chunk-batch-scan: "&7按区块分批扫描：&e{value}"
   debug-max-chunks-per-run: "&7每个世界每轮最大扫描区块数：&e{value}"
+  clear-success: "&a已清除 &e{amount}&a 个地面掉落物。"
+  status-chunk-limit-enabled: "&7区块掉落物上限启用：&e{value}"
+  status-chunk-limit-interval: "&7区块掉落物检查周期：&e{value}&7 秒"
+  status-max-items-per-chunk: "&7单区块最大掉落物实体数：&e{value}"
+  debug-chunk-limit-enabled: "&7区块掉落物上限启用：&e{value}"
+  debug-chunk-limit-interval: "&7区块掉落物检查周期：&e{value}&7 秒"
+  debug-max-items-per-chunk: "&7单区块最大掉落物实体数：&e{value}"
   reload-success: "&aItem Stacking 配置已重新加载。"

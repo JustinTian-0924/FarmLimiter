@@ -150,6 +150,45 @@ public class ItemStackingManager {
 		return new NamespacedKey(plugin, "item_stacking_last_merge_time");
 	}
 
+	public boolean isChunkLimitEnabled() {
+		return moduleConfig.getBoolean("chunk-limit.enabled", true);
+	}
+
+	public int getChunkLimitIntervalSeconds() {
+		return Math.max(1, moduleConfig.getInt("chunk-limit.interval-seconds", 30));
+	}
+
+	public int getMaxItemsPerChunk() {
+		return Math.max(1, moduleConfig.getInt("chunk-limit.max-items-per-chunk", 192));
+	}
+
+	public boolean shouldChunkLimitRespectWorldFilter() {
+		return moduleConfig.getBoolean("chunk-limit.respect-world-filter", true);
+	}
+
+	public boolean shouldChunkLimitRespectItemFilter() {
+		return moduleConfig.getBoolean("chunk-limit.respect-item-filter", false);
+	}
+
+	public int getChunkLimitMaxChunksPerRun() {
+		return Math.max(1, moduleConfig.getInt("chunk-limit.max-chunks-per-run", 1000));
+	}
+
+	public boolean isChunkLimitDebugEnabled() {
+		return moduleConfig.getBoolean("chunk-limit.debug", false);
+	}
+
+	public ItemStackingChunkLimitRemovePolicy getChunkLimitRemovePolicy() {
+		String policyName = moduleConfig.getString("chunk-limit.remove-policy", "OLDEST_FIRST");
+
+		try {
+			return ItemStackingChunkLimitRemovePolicy.valueOf(policyName.toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException exception) {
+			plugin.getLogger().warning("Unknown item-stacking chunk-limit remove-policy: " + policyName);
+			return ItemStackingChunkLimitRemovePolicy.OLDEST_FIRST;
+		}
+	}
+
 	public ItemStackingWorldFilterMode getWorldFilterMode() {
 		String modeName = moduleConfig.getString("world-filter.mode", "BLACKLIST");
 

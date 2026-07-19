@@ -27,6 +27,15 @@ public class ItemStackingTask extends BukkitRunnable {
 
 	@Override
 	public void run() {
+		try {
+			runItemStackingTask();
+		} catch (Exception exception) {
+			plugin.getLogger().warning("[ItemStacking] Task failed: " + exception.getMessage());
+			exception.printStackTrace();
+		}
+	}
+
+	private void runItemStackingTask() {
 		if (!itemStackingManager.isEnabled()) {
 			return;
 		}
@@ -55,18 +64,14 @@ public class ItemStackingTask extends BukkitRunnable {
 
 			itemsProcessedThisRun += result.itemsProcessed;
 			mergesThisRun += result.merges;
-
-			if (mergesThisRun >= itemStackingManager.getMaxMergesPerRun()) {
-				return;
-			}
-
-			if (itemsProcessedThisRun >= itemStackingManager.getMaxItemsPerRun()) {
-				return;
-			}
 		}
 	}
 
 	private ScanResult processWorldByChunks(World world, int itemBudget, int mergeBudget) {
+		if (itemBudget <= 0 || mergeBudget <= 0) {
+			return new ScanResult(0, 0);
+		}
+
 		if (!itemStackingManager.shouldUseChunkBatchScan()) {
 			return processWorldByEntityScan(world, itemBudget, mergeBudget);
 		}
@@ -74,6 +79,7 @@ public class ItemStackingTask extends BukkitRunnable {
 		Chunk[] loadedChunks = world.getLoadedChunks();
 
 		if (loadedChunks.length == 0) {
+			worldChunkScanCursor.put(world.getUID().toString(), 0);
 			return new ScanResult(0, 0);
 		}
 
@@ -83,37 +89,44 @@ public class ItemStackingTask extends BukkitRunnable {
 		);
 
 		String worldKey = world.getUID().toString();
-		int startIndex = worldChunkScanCursor.getOrDefault(worldKey, 0);
+
+		int currentIndex = worldChunkScanCursor.getOrDefault(worldKey, 0);
+		currentIndex = Math.floorMod(currentIndex, loadedChunks.length);
 
 		int processedChunks = 0;
 		int itemsProcessed = 0;
 		int merges = 0;
 
-		int currentIndex = startIndex;
-
 		while (processedChunks < maxChunksPerRun
 				&& itemsProcessed < itemBudget
 				&& merges < mergeBudget) {
 
+			currentIndex = Math.floorMod(currentIndex, loadedChunks.length);
+
 			Chunk chunk = loadedChunks[currentIndex];
 
-			ScanResult chunkResult = processChunk(chunk, itemBudget - itemsProcessed, mergeBudget - merges);
+			ScanResult chunkResult = processChunk(
+					chunk,
+					itemBudget - itemsProcessed,
+					mergeBudget - merges
+			);
 
 			itemsProcessed += chunkResult.itemsProcessed;
 			merges += chunkResult.merges;
 
 			processedChunks++;
 			currentIndex++;
-
-			if (currentIndex >= loadedChunks.length) {
-				currentIndex = 0;
-			}
 		}
 
-		worldChunkScanCursor.put(worldKey, currentIndex);
+		worldChunkScanCursor.put(
+				worldKey,
+				Math.floorMod(currentIndex, loadedChunks.length)
+		);
 
 		return new ScanResult(itemsProcessed, merges);
 	}
+
+
 
 	private ScanResult processWorldByEntityScan(World world, int itemBudget, int mergeBudget) {
 		int itemsProcessed = 0;

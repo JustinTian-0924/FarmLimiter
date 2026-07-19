@@ -159,7 +159,7 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		plugin.restartChunkMobUnloadTask();
 		plugin.restartChunkLoaderLimitTask();
 		plugin.restartItemStackingTask();
-
+		plugin.getItemStackingManager().load();
 		sender.sendMessage(lang("command.reload-success"));
 	}
 
@@ -784,6 +784,7 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 				suggestions.add("status");
 				suggestions.add("debug");
 				suggestions.add("reload");
+				suggestions.add("clear");
 			}
 
 			String input = args[1].toLowerCase(Locale.ROOT);
@@ -1656,6 +1657,11 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 			return;
 		}
 
+		if (args.length >= 2 && args[1].equalsIgnoreCase("clear")) {
+			handleItemStackingClear(sender);
+			return;
+		}
+
 		sender.sendMessage(lang("itemstacking.usage"));
 	}
 
@@ -1722,6 +1728,15 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		)));
 		sender.sendMessage(lang("itemstacking.status-max-chunks-per-run", Map.of(
 				"value", plugin.getItemStackingManager().getMaxChunksPerWorldPerRun()
+		)));
+		sender.sendMessage(lang("itemstacking.status-chunk-limit-enabled", Map.of(
+				"value", plugin.getItemStackingManager().isChunkLimitEnabled()
+		)));
+		sender.sendMessage(lang("itemstacking.status-chunk-limit-interval", Map.of(
+				"value", plugin.getItemStackingManager().getChunkLimitIntervalSeconds()
+		)));
+		sender.sendMessage(lang("itemstacking.status-max-items-per-chunk", Map.of(
+				"value", plugin.getItemStackingManager().getMaxItemsPerChunk()
 		)));
 	}
 
@@ -1794,6 +1809,15 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		sender.sendMessage(lang("itemstacking.debug-max-chunks-per-run", Map.of(
 				"value", manager.getMaxChunksPerWorldPerRun()
 		)));
+		sender.sendMessage(lang("itemstacking.debug-chunk-limit-enabled", Map.of(
+				"value", manager.isChunkLimitEnabled()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-chunk-limit-interval", Map.of(
+				"value", manager.getChunkLimitIntervalSeconds()
+		)));
+		sender.sendMessage(lang("itemstacking.debug-max-items-per-chunk", Map.of(
+				"value", manager.getMaxItemsPerChunk()
+		)));
 	}
 
 	private void handleItemStackingReload(CommandSender sender) {
@@ -1804,7 +1828,36 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 
 		plugin.getItemStackingManager().load();
 		plugin.restartItemStackingTask();
+		plugin.restartItemStackingChunkLimitTask();
 
 		sender.sendMessage(lang("itemstacking.reload-success"));
+	}
+
+	private void handleItemStackingClear(CommandSender sender) {
+		if (!sender.hasPermission("farmlimiter.admin")) {
+			sender.sendMessage(lang("command.no-permission"));
+			return;
+		}
+
+		int removed = 0;
+
+		for (World world : plugin.getServer().getWorlds()) {
+			if (!plugin.getItemStackingManager().isWorldAllowed(world)) {
+				continue;
+			}
+
+			for (Item item : world.getEntitiesByClass(Item.class)) {
+				if (!item.isValid() || item.isDead()) {
+					continue;
+				}
+
+				item.remove();
+				removed++;
+			}
+		}
+
+		sender.sendMessage(lang("itemstacking.clear-success", Map.of(
+				"amount", removed
+		)));
 	}
 }

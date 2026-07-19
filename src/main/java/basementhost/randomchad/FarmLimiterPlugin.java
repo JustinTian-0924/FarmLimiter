@@ -10,6 +10,7 @@ import basementhost.randomchad.chunkmobunload.ChunkMobUnloadManager;
 import basementhost.randomchad.chunkmobunload.ChunkMobUnloadTask;
 import basementhost.randomchad.fish.FishListener;
 import basementhost.randomchad.fish.FishManager;
+import basementhost.randomchad.itemstacking.ItemStackingChunkLimitTask;
 import basementhost.randomchad.itemstacking.ItemStackingListener;
 import basementhost.randomchad.itemstacking.ItemStackingManager;
 import basementhost.randomchad.itemstacking.ItemStackingTask;
@@ -35,6 +36,7 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 	private ChunkLoaderLimitTask chunkLoaderLimitTask;
 	private ItemStackingManager itemStackingManager;
 	private ItemStackingTask itemStackingTask;
+	private ItemStackingChunkLimitTask itemStackingChunkLimitTask;
 
 	private int saveTaskId = -1;
 	private int cleanupTaskId = -1;
@@ -63,6 +65,8 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 
 		itemStackingManager = new ItemStackingManager(this);
 		itemStackingManager.load();
+		restartItemStackingTask();
+		restartItemStackingChunkLimitTask();
 
 		langManager = new LangManager(this);
 		langManager.load();
@@ -196,6 +200,10 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 			itemStackingTask.cancel();
 		}
 
+		if (itemStackingChunkLimitTask != null) {
+			itemStackingChunkLimitTask.cancel();
+		}
+
 		getLogger().info("FarmLimiter Plugin Disabled!");
 	}
 
@@ -260,6 +268,28 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 				this,
 				itemStackingManager.getMergeIntervalTicks(),
 				itemStackingManager.getMergeIntervalTicks()
+		);
+	}
+
+	public void restartItemStackingChunkLimitTask() {
+		if (itemStackingChunkLimitTask != null) {
+			itemStackingChunkLimitTask.cancel();
+		}
+
+		if (itemStackingManager == null
+				|| !itemStackingManager.isEnabled()
+				|| !itemStackingManager.isChunkLimitEnabled()) {
+			return;
+		}
+
+		itemStackingChunkLimitTask = new ItemStackingChunkLimitTask(this);
+
+		long intervalTicks = itemStackingManager.getChunkLimitIntervalSeconds() * 20L;
+
+		itemStackingChunkLimitTask.runTaskTimer(
+				this,
+				intervalTicks,
+				intervalTicks
 		);
 	}
 }
