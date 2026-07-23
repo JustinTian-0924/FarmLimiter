@@ -3,7 +3,7 @@ enabled: true
 merge:
   # How often the plugin scans dropped items.
   # 100 ticks = 5 seconds.
-  interval-ticks: 100
+  interval-ticks: 20
 
   # Nearby search range.
   # Bukkit's getNearbyEntities uses a box-like area, which is close enough
@@ -20,19 +20,19 @@ merge:
 performance:
   # Maximum number of dropped items the merge task will process per run.
   # This limits how much work one cycle can do.
-  max-items-per-run: 1024
+  max-items-per-run: 4096
   # Newly spawned items will not be merged until they are older than this many ticks.
   # 20 ticks = 1 second.
-  min-item-age-ticks-before-merge: 20
+  min-item-age-ticks-before-merge: 10
   # Maximum number of nearby entities checked for each item during merge.
-  max-nearby-checks-per-item: 16
+  max-nearby-checks-per-item: 64
 
 scan:
   # Whether the module scans dropped items by loaded chunks in batches.
   # This is more performance-friendly than scanning all world entities at once.
   use-chunk-batch-scan: true
   # Maximum number of loaded chunks to scan per world in one task run.
-  max-chunks-per-world-per-run: 32
+  max-chunks-per-world-per-run: 64
 
 display:
   enabled: true
@@ -57,11 +57,11 @@ pickup:
 lifetime:
   # Hard lifetime based on the first drop time.
   # Even if the item keeps merging, it will be removed after this time.
-  first-drop-max-age-seconds: 3600
+  first-drop-max-age-seconds: 1200
 
   # Idle lifetime based on the last merge time.
   # If an item does not merge for this long, it will be removed.
-  last-merge-max-age-seconds: 900
+  last-merge-max-age-seconds: 300
 
   # Prevent vanilla item despawn and let this module control lifetime.
   use-custom-despawn: true
