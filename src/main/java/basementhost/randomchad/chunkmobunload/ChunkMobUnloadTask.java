@@ -1,7 +1,6 @@
 package basementhost.randomchad.chunkmobunload;
 
 import basementhost.randomchad.FarmLimiterPlugin;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Chunk;
 import org.bukkit.World;
 import org.bukkit.entity.EntityType;
@@ -245,10 +244,10 @@ public class ChunkMobUnloadTask extends BukkitRunnable {
 				continue;
 			}
 
-			player.sendMessage(Component.text(plugin.getLangManager().get("chunkmob.cleanup-warning", Map.of(
+			player.sendMessage(plugin.getLangManager().get("chunkmob.cleanup-warning", Map.of(
 					"x", chunk.getX(),
 					"z", chunk.getZ()
-			))));
+			)));
 		}
 	}
 
@@ -305,11 +304,11 @@ public class ChunkMobUnloadTask extends BukkitRunnable {
 			if (!isPlayerNearCleanupResultChunk(player, chunk)) {
 				continue;
 			}
-			player.sendMessage(Component.text(plugin.getLangManager().get("chunkmob.cleanup-result", Map.of(
+			player.sendMessage(plugin.getLangManager().get("chunkmob.cleanup-result", Map.of(
 					"x", chunk.getX(),
 					"z", chunk.getZ(),
 					"summary", summary
-			))));
+			)));
 		}
 	}
 

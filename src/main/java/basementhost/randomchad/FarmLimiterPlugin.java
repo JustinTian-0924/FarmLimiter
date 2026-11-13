@@ -20,8 +20,9 @@ import basementhost.randomchad.natural.NaturalSpawnManager;
 import basementhost.randomchad.spawner.SpawnerListener;
 import basementhost.randomchad.spawner.SpawnerManager;
 import org.bukkit.Bukkit;
-import org.bukkit.command.PluginCommand;
 import org.bukkit.plugin.java.JavaPlugin;
+
+import java.util.List;
 
 public final class FarmLimiterPlugin extends JavaPlugin {
 
@@ -110,14 +111,8 @@ public final class FarmLimiterPlugin extends JavaPlugin {
 				naturalSpawnManager,
 				breedingLimitManager
 		);
-		PluginCommand command = getCommand("farmlimiter");
-
-		if (command != null) {
-			command.setExecutor(farmLimiterCommand);
-			command.setTabCompleter(farmLimiterCommand);
-		} else {
-			getLogger().warning("Unable to register /farmlimiter command. Please check plugin.yml.");
-		}
+		// Register execution, completion and aliases through Paper's current command API.
+		registerCommand("farmlimiter", "Main command for FarmLimiter", List.of("fl"), farmLimiterCommand);
 
 		startAutoSaveTask();
 		startCleanupTask();

@@ -1,7 +1,6 @@
 package basementhost.randomchad.fish;
 
 import basementhost.randomchad.FarmLimiterPlugin;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Chunk;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.Player;
@@ -49,7 +48,7 @@ public class FishListener implements Listener {
 		}
 
 		if (fishManager.shouldNotifyPlayer()) {
-			player.sendActionBar(Component.text(plugin.getLangManager().get("fish.actionbar-depleted")));
+			player.sendActionBar(plugin.getLangManager().get("fish.actionbar-depleted"));
 		}
 	}
 }

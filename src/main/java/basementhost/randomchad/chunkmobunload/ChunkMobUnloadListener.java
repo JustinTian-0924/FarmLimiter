@@ -1,7 +1,6 @@
 package basementhost.randomchad.chunkmobunload;
 
 import basementhost.randomchad.FarmLimiterPlugin;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Chunk;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -112,8 +111,8 @@ public class ChunkMobUnloadListener implements Listener {
 	}
 
 	private void notifyPlayer(Player player, String entityName) {
-		player.sendMessage(Component.text(plugin.getLangManager().get("chunkmob.spawn-blocked", Map.of(
+		player.sendMessage(plugin.getLangManager().get("chunkmob.spawn-blocked", Map.of(
 				"entity", entityName
-		))));
+		)));
 	}
 }

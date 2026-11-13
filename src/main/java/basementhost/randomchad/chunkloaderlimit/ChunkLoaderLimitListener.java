@@ -1,7 +1,6 @@
 package basementhost.randomchad.chunkloaderlimit;
 
 import basementhost.randomchad.FarmLimiterPlugin;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -362,7 +361,7 @@ public class ChunkLoaderLimitListener implements Listener {
 				continue;
 			}
 
-			player.sendMessage(Component.text(plugin.getLangManager().get("chunkloader.portal-limit-admin-notify", Map.of(
+			player.sendMessage(plugin.getLangManager().get("chunkloader.portal-limit-admin-notify", Map.of(
 					"type", typeName,
 					"entity", entity.getType().name(),
 					"count", teleportCount,
@@ -370,7 +369,7 @@ public class ChunkLoaderLimitListener implements Listener {
 					"x", entity.getLocation().getBlockX(),
 					"y", entity.getLocation().getBlockY(),
 					"z", entity.getLocation().getBlockZ()
-			))));
+			)));
 		}
 	}
 
@@ -552,7 +551,7 @@ public class ChunkLoaderLimitListener implements Listener {
 				continue;
 			}
 
-			player.sendMessage(Component.text(plugin.getLangManager().get("chunkloader.portal-rate-limit-admin-notify", Map.of(
+			player.sendMessage(plugin.getLangManager().get("chunkloader.portal-rate-limit-admin-notify", Map.of(
 					"world", portalKey.getWorldName(),
 					"x", portalKey.getX(),
 					"y", portalKey.getY(),
@@ -560,7 +559,7 @@ public class ChunkLoaderLimitListener implements Listener {
 					"count", count,
 					"max", maxTeleports,
 					"seconds", chunkLoaderLimitManager.getPortalRateLimitWindowSeconds()
-			))));
+			)));
 		}
 	}
 

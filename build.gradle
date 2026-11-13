@@ -3,7 +3,7 @@ plugins {
 }
 
 group = 'basementhost.randomchad.FarmLimiter'
-version = '0.10.4'
+version = '0.11.1'
 
 repositories {
     mavenCentral()
@@ -14,7 +14,7 @@ repositories {
 }
 
 dependencies {
-    compileOnly 'io.papermc.paper:paper-api:26.1.2.build.+'
+    compileOnly 'io.papermc.paper:paper-api:26.3.build.+'
 }
 
 java {

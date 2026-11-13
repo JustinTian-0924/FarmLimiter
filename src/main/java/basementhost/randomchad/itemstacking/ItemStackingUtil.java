@@ -3,6 +3,9 @@ package basementhost.randomchad.itemstacking;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.Item;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.Locale;
 
 public class ItemStackingUtil {
 
@@ -51,22 +54,25 @@ public class ItemStackingUtil {
 			return;
 		}
 
-		String itemName = getSimpleItemName(stack);
-		String displayText = manager.getDisplayFormat()
-				.replace("{item}", itemName)
-				.replace("{amount}", String.valueOf(amount));
+		Component itemName = getSimpleItemName(stack);
+		// Preserve the original item's name and colours inside the display format.
+		Component displayText = Component.text(manager.getDisplayFormat())
+				.replaceText(builder -> builder.matchLiteral("{item}").replacement(itemName))
+				.replaceText(builder -> builder.matchLiteral("{amount}").replacement(String.valueOf(amount)));
 
-		item.customName(Component.text(displayText));
+		item.customName(displayText);
 		item.setCustomNameVisible(true);
 	}
 
-	private String getSimpleItemName(ItemStack stack) {
-		if (stack.hasItemMeta()
-				&& stack.getItemMeta() != null
-				&& stack.getItemMeta().hasDisplayName()) {
-			return stack.getItemMeta().getDisplayName();
+	private Component getSimpleItemName(ItemStack stack) {
+		ItemMeta meta = stack.getItemMeta();
+		if (meta != null && meta.hasCustomName()) {
+			Component customName = meta.customName();
+			if (customName != null) {
+				return customName;
+			}
 		}
 
-		return stack.getType().name().toLowerCase();
+		return Component.text(stack.getType().name().toLowerCase(Locale.ROOT));
 	}
 }

@@ -1,7 +1,6 @@
 package basementhost.randomchad.breeding;
 
 import basementhost.randomchad.FarmLimiterPlugin;
-import net.kyori.adventure.text.Component;
 import org.bukkit.Chunk;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
@@ -113,16 +112,16 @@ public class BreedingLimitListener implements Listener {
 				"limit", limit
 		);
 		if (breedingLimitManager.isActionbarNotifyEnabled()) {
-			player.sendActionBar(Component.text(plugin.getLangManager().get(
+			player.sendActionBar(plugin.getLangManager().get(
 					"breeding.actionbar-blocked",
 					placeholders
-			)));
+			));
 		}
 		if (breedingLimitManager.isChatNotifyEnabled()) {
-			player.sendMessage(Component.text(plugin.getLangManager().get(
+			player.sendMessage(plugin.getLangManager().get(
 					"breeding.chat-blocked",
 					placeholders
-			)));
+			));
 		}
 	}
 

@@ -1,7 +1,6 @@
 package basementhost.randomchad.chunkloaderlimit;
 
 import basementhost.randomchad.FarmLimiterPlugin;
-import net.kyori.adventure.text.Component;
 import org.bukkit.NamespacedKey;
 import org.bukkit.World;
 import org.bukkit.entity.EnderPearl;
@@ -91,9 +90,9 @@ public class ChunkLoaderLimitTask extends BukkitRunnable {
 			return;
 		}
 
-		owner.sendMessage(Component.text(plugin.getLangManager().get("chunkloader.ender-pearl-removed", Map.of(
+		owner.sendMessage(plugin.getLangManager().get("chunkloader.ender-pearl-removed", Map.of(
 				"seconds", chunkLoaderLimitManager.getEnderPearlMaxLifetimeSeconds()
-		))));
+		)));
 	}
 
 	private void debugRemoveEnderPearl(EnderPearl enderPearl, long lifetimeMillis) {

@@ -1,6 +1,7 @@
 package basementhost.randomchad.lang;
 
-import org.bukkit.ChatColor;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -8,6 +9,8 @@ import java.io.File;
 import java.util.Map;
 
 public class LangManager {
+
+	private static final LegacyComponentSerializer LEGACY_SERIALIZER = LegacyComponentSerializer.legacyAmpersand();
 
 	private final JavaPlugin plugin;
 
@@ -46,7 +49,7 @@ public class LangManager {
 		}
 	}
 
-	public String get(String path) {
+	public Component get(String path) {
 		String message = messages.getString(path, path);
 		String prefix = messages.getString("prefix", "");
 
@@ -57,31 +60,38 @@ public class LangManager {
 		return color(message);
 	}
 
-	public String getRaw(String path) {
+	public Component getRaw(String path) {
 		return color(messages.getString(path, path));
 	}
 
-	public String get(String path, String placeholder, Object value) {
-		return get(path).replace("{" + placeholder + "}", String.valueOf(value));
+	public Component get(String path, String placeholder, Object value) {
+		return replacePlaceholder(get(path), placeholder, value);
 	}
 
-	public String get(String path, String placeholder1, Object value1, String placeholder2, Object value2) {
-		return get(path)
-				.replace("{" + placeholder1 + "}", String.valueOf(value1))
-				.replace("{" + placeholder2 + "}", String.valueOf(value2));
+	public Component get(String path, String placeholder1, Object value1, String placeholder2, Object value2) {
+		Component message = replacePlaceholder(get(path), placeholder1, value1);
+		return replacePlaceholder(message, placeholder2, value2);
 	}
 
-	private String color(String message) {
-		return ChatColor.translateAlternateColorCodes('&', message);
+	private Component color(String message) {
+		// Keep existing & and section-sign colour codes in language files.
+		return LEGACY_SERIALIZER.deserialize(message.replace('\u00a7', '&'));
 	}
 
-	public String get(String path, Map<String, Object> placeholders) {
-		String message = get(path);
+	public Component get(String path, Map<String, Object> placeholders) {
+		Component message = get(path);
 
 		for (Map.Entry<String, Object> entry : placeholders.entrySet()) {
-			message = message.replace("{" + entry.getKey() + "}", String.valueOf(entry.getValue()));
+			message = replacePlaceholder(message, entry.getKey(), entry.getValue());
 		}
 
 		return message;
+	}
+
+	private Component replacePlaceholder(Component message, String placeholder, Object value) {
+		// Insert values as plain text so they cannot change the message's formatting.
+		return message.replaceText(builder -> builder
+				.matchLiteral("{" + placeholder + "}")
+				.replacement(Component.text(String.valueOf(value))));
 	}
 }

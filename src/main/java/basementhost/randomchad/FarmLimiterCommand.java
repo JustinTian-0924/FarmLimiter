@@ -10,6 +10,8 @@ import basementhost.randomchad.chunkmobunload.ChunkMobUnloadUtil;
 import basementhost.randomchad.fish.FishManager;
 import basementhost.randomchad.itemstacking.ItemStackingManager;
 import basementhost.randomchad.natural.NaturalSpawnManager;
+import io.papermc.paper.command.brigadier.BasicCommand;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Chunk;
 import org.bukkit.Location;
@@ -17,19 +19,15 @@ import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.CreatureSpawner;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
-import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.*;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
-public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
+public class FarmLimiterCommand implements BasicCommand {
 
 	private final FarmLimiterPlugin plugin;
 	private final FishManager fishManager;
@@ -54,15 +52,19 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 	}
 
 	@Override
-	public boolean onCommand(
-			@NotNull CommandSender sender,
-			@NotNull Command command,
-			@NotNull String label,
+	public String permission() {
+		return "farmlimiter.use";
+	}
+
+	@Override
+	public void execute(
+			@NotNull CommandSourceStack source,
 			@NotNull String[] args
 	) {
+		CommandSender sender = source.getSender();
 		if (args.length == 0) {
 			sendHelp(sender);
-			return true;
+			return;
 		}
 
 		String subCommand = args[0].toLowerCase();
@@ -70,68 +72,68 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 		switch (subCommand) {
 			case "reload":
 				handleReload(sender);
-				return true;
+				return;
 
 			case "fish":
 				handleFish(sender);
-				return true;
+				return;
 
 			case "natural":
 				handleNatural(sender, args);
-				return true;
+				return;
 
 			case "debug":
 				handleDebug(sender, args);
-				return true;
+				return;
 
 			case "stats":
 				handleStats(sender);
-				return true;
+				return;
 
 			case "cleanup":
 				handleCleanup(sender);
-				return true;
+				return;
 
 			case "save":
 				handleSave(sender);
-				return true;
+				return;
 
 			case "help":
 				sendHelp(sender);
-				return true;
+				return;
 
 			case "spawnercheck":
 				handleSpawnerCheck(sender);
-				return true;
+				return;
 
 			case "spawnerapply":
 				handleSpawnerApply(sender);
-				return true;
+				return;
 
 			case "spawnerreset":
 				handleSpawnerReset(sender);
-				return true;
+				return;
 
 			case "breeding":
 				handleBreeding(sender, args);
-				return true;
+				return;
 
 			case "chunkmob":
 				handleChunkMob(sender, args);
-				return true;
+				return;
 
 			case "chunkloader":
 				handleChunkLoader(sender, args);
-				return true;
+				return;
 
 			case "itemstacking":
 				handleItemStacking(sender, args);
-				return true;
+				return;
 			default:
 				sender.sendMessage(lang("command.unknown-command", Map.of(
-						"label", label
+						"label", "farmlimiter"
 				)));
-				return true;
+				return;
 		}
 	}
 
@@ -742,12 +744,15 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 	}
 
 	@Override
-	public @Nullable List<String> onTabComplete(
-			@NotNull CommandSender sender,
-			@NotNull Command command,
-			@NotNull String label,
+	public List<String> suggest(
+			@NotNull CommandSourceStack source,
 			@NotNull String[] args
 	) {
+		CommandSender sender = source.getSender();
+		// Include root suggestions when Paper supplies no arguments yet.
+		if (args.length == 0) {
+			args = new String[]{""};
+		}
 		if (args.length == 1) {
 			List<String> suggestions = new ArrayList<>();
 
@@ -930,11 +935,11 @@ public class FarmLimiterCommand implements CommandExecutor, TabCompleter {
 	}
 
 	private Component lang(String path) {
-		return Component.text(plugin.getLangManager().get(path));
+		return plugin.getLangManager().get(path);
 	}
 
 	private Component lang(String path, Map<String, Object> placeholders) {
-		return Component.text(plugin.getLangManager().get(path, placeholders));
+		return plugin.getLangManager().get(path, placeholders);
 	}
 
 	private void handleSpawnerApply(CommandSender sender) {

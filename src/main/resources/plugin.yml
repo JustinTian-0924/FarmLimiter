@@ -1,17 +1,9 @@
 name: FarmLimiter
-version: 0.10.4
+version: 0.11.0
 main: basementhost.randomchad.FarmLimiterPlugin
 api-version: '26.1.2'
 description: Limiting and nerfing farm scale and efficiency for balancing and server resources optimization
 author: Random_Chad
-
-commands:
-  farmlimiter:
-    description: Main command for FarmLimiter
-    usage: /farmlimiter
-    aliases:
-      - fl
-    permission: farmlimiter.use
 
 permissions:
   farmlimiter.use:

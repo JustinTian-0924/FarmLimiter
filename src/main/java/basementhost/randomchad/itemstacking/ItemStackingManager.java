@@ -264,7 +264,7 @@ public class ItemStackingManager {
 			return false;
 		}
 
-		if (shouldIgnoreCustomNamedItems() && meta.hasDisplayName()) {
+		if (shouldIgnoreCustomNamedItems() && meta.hasCustomName()) {
 			return true;
 		}
 
@@ -276,7 +276,7 @@ public class ItemStackingManager {
 			return true;
 		}
 
-		if (shouldIgnoreCustomModelDataItems() && meta.hasCustomModelData()) {
+		if (shouldIgnoreCustomModelDataItems() && meta.hasCustomModelDataComponent()) {
 			return true;
 		}
 

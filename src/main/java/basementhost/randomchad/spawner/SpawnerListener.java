@@ -116,9 +116,9 @@ public class SpawnerListener implements Listener {
 		}
 		int radius = spawnerManager.getEmptyActionbarRadius();
 		double radiusSquared = radius * radius;
-		Component message = Component.text(plugin.getLangManager().get("spawner.empty-actionbar", Map.of(
+		Component message = plugin.getLangManager().get("spawner.empty-actionbar", Map.of(
 				"entity", entityType.name()
-		)));
+		));
 		for (Player player : location.getWorld().getPlayers()) {
 			if (player.getLocation().distanceSquared(location) <= radiusSquared) {
 				player.sendActionBar(message);
