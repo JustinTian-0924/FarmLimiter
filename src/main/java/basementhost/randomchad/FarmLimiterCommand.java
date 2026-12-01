@@ -144,15 +144,14 @@ public class FarmLimiterCommand implements BasicCommand {
 		}
 
 		fishManager.save();
-		naturalSpawnManager.save();
 		plugin.getSpawnerManager().save();
 		breedingLimitManager.save();
+		naturalSpawnManager.reload();
 
 		plugin.reloadConfig();
 		plugin.getLangManager().load();
 
 		fishManager.load();
-		naturalSpawnManager.load();
 		plugin.getSpawnerManager().load();
 		breedingLimitManager.load();
 		plugin.getChunkMobUnloadManager().load();
@@ -483,7 +482,7 @@ public class FarmLimiterCommand implements BasicCommand {
 			return;
 		}
 
-		Location location = spawner.getLocation();
+		Location location = plugin.getSpawnerManager().getSpawnerLocation(targetBlock.getWorld(), spawner);
 		EntityType entityType = spawner.getSpawnedType();
 		String entityTypeName = entityType.name();
 		String spawnCountRange = plugin.getSpawnerManager().getSpawnCountRangeText(entityTypeName);
@@ -572,7 +571,7 @@ public class FarmLimiterCommand implements BasicCommand {
 			return;
 		}
 
-		Location location = spawner.getLocation();
+		Location location = plugin.getSpawnerManager().getSpawnerLocation(targetBlock.getWorld(), spawner);
 		EntityType entityType = spawner.getSpawnedType();
 
 		int resource = plugin.getSpawnerManager().resetSpawnerResource(location, entityType);

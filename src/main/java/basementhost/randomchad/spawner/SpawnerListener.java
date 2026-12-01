@@ -3,8 +3,10 @@ package basementhost.randomchad.spawner;
 import basementhost.randomchad.FarmLimiterPlugin;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
 import org.bukkit.Location;
-import org.bukkit.Material;
+import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.CreatureSpawner;
 import org.bukkit.entity.EntityType;
@@ -12,7 +14,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
-import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.event.entity.SpawnerSpawnEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
@@ -44,9 +45,10 @@ public class SpawnerListener implements Listener {
 		if (spawner == null) {
 			return;
 		}
-		spawnerManager.applySpawnerSettings(spawner);
+		World world = event.getEntity().getWorld();
+		spawnerManager.applySpawnerSettings(world, spawner);
 
-		Location spawnerLocation = spawner.getLocation();
+		Location spawnerLocation = spawnerManager.getSpawnerLocation(world, spawner);
 		EntityType entityType = event.getEntityType();
 
 		boolean allowed = spawnerManager.tryConsumeSpawnerResource(spawnerLocation, entityType);
@@ -84,13 +86,14 @@ public class SpawnerListener implements Listener {
 			return;
 		}
 
-		BlockState blockState = event.getBlockPlaced().getState();
+		Block placedBlock = event.getBlockPlaced();
+		BlockState blockState = placedBlock.getState();
 
 		if (!(blockState instanceof CreatureSpawner spawner)) {
 			return;
 		}
 
-		spawnerManager.applySpawnerSettings(spawner);
+		spawnerManager.applySpawnerSettings(placedBlock.getWorld(), spawner);
 	}
 
 	@EventHandler(priority = EventPriority.MONITOR)
@@ -99,19 +102,19 @@ public class SpawnerListener implements Listener {
 			return;
 		}
 
-		for (BlockState blockState : event.getChunk().getTileEntities()) {
+		World world = event.getWorld();
+		Chunk chunk = event.getChunk();
+		for (BlockState blockState : chunk.getTileEntities()) {
 			if (blockState instanceof CreatureSpawner spawner) {
-				spawnerManager.applySpawnerSettings(spawner);
+				spawnerManager.applySpawnerSettings(world, spawner);
 			}
 		}
-		spawnerManager.refreshChunkSpawnerResources(event.getChunk());
+		spawnerManager.refreshChunkSpawnerResources(world, chunk);
 	}
 
 	private void sendEmptySpawnerActionbar(Location location, EntityType entityType) {
-		if (!spawnerManager.tryStartEmptyActionbarCooldown(location)) {
-			return;
-		}
-		if (location.getWorld() == null) {
+		World world = location.getWorld();
+		if (world == null || !spawnerManager.tryStartEmptyActionbarCooldown(location)) {
 			return;
 		}
 		int radius = spawnerManager.getEmptyActionbarRadius();
@@ -119,8 +122,9 @@ public class SpawnerListener implements Listener {
 		Component message = plugin.getLangManager().get("spawner.empty-actionbar", Map.of(
 				"entity", entityType.name()
 		));
-		for (Player player : location.getWorld().getPlayers()) {
-			if (player.getLocation().distanceSquared(location) <= radiusSquared) {
+		for (Player player : world.getPlayers()) {
+			Location playerLocation = player.getLocation();
+			if (world.equals(playerLocation.getWorld()) && playerLocation.distanceSquared(location) <= radiusSquared) {
 				player.sendActionBar(message);
 			}
 		}

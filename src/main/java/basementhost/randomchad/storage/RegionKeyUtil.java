@@ -3,6 +3,7 @@ package basementhost.randomchad.storage;
 import org.bukkit.Chunk;
 
 import java.io.File;
+import java.util.UUID;
 
 public final class RegionKeyUtil {
 
@@ -18,12 +19,14 @@ public final class RegionKeyUtil {
 	}
 
 	public static String getRegionId(Chunk chunk, int regionSizeChunks) {
-		String worldId = chunk.getWorld().getUID().toString();
+		return getRegionId(chunk.getWorld().getUID(), chunk.getX(), chunk.getZ(), regionSizeChunks);
+	}
 
+	public static String getRegionId(UUID worldId, int chunkX, int chunkZ, int regionSizeChunks) {
 		int safeRegionSizeChunks = Math.max(1, regionSizeChunks);
 
-		int regionX = Math.floorDiv(chunk.getX(), safeRegionSizeChunks);
-		int regionZ = Math.floorDiv(chunk.getZ(), safeRegionSizeChunks);
+		int regionX = Math.floorDiv(chunkX, safeRegionSizeChunks);
+		int regionZ = Math.floorDiv(chunkZ, safeRegionSizeChunks);
 
 		return worldId + "_" + regionX + "_" + regionZ;
 	}

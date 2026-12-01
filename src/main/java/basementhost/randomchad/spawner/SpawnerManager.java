@@ -16,6 +16,7 @@ import java.io.File;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ThreadLocalRandom;
@@ -31,6 +32,7 @@ public class SpawnerManager {
 	private File configFile;
 	private YamlConfiguration moduleConfig;
 	private RegionStorageConfig storageConfig;
+	private CompatibilityMode compatibilityMode = CompatibilityMode.PAPER;
 
 	private File dataRootFolder;
 
@@ -49,7 +51,7 @@ public class SpawnerManager {
 		regionState.clear();
 		asyncSaveGuard.clear();
 
-		plugin.getLogger().info("Spawner output limit regional data storage initialized.");
+		plugin.getLogger().info("Spawner output limit regional data storage initialized (mode: " + compatibilityMode + ").");
 	}
 
 	private void loadModuleConfig() {
@@ -58,6 +60,13 @@ public class SpawnerManager {
 		configFile = configLoader.getConfigFile();
 		moduleConfig = configLoader.getConfig();
 		storageConfig = new RegionStorageConfig(moduleConfig);
+		String modeName = moduleConfig.getString("compatibility.mode", "PAPER");
+		try {
+			compatibilityMode = CompatibilityMode.valueOf(modeName.trim().toUpperCase(Locale.ROOT));
+		} catch (IllegalArgumentException exception) {
+			plugin.getLogger().warning("Unknown spawner compatibility mode: " + modeName + ". Using PAPER.");
+			compatibilityMode = CompatibilityMode.PAPER;
+		}
 	}
 
 	private void loadDataRoot() {
@@ -579,7 +588,21 @@ public class SpawnerManager {
 	}
 
 	private String getRegionId(Location location) {
+		if (compatibilityMode == CompatibilityMode.FLAMEMC) {
+			// A storage lookup only needs coordinates, so avoid asking the world for a Chunk.
+			int chunkX = Math.floorDiv(location.getBlockX(), 16);
+			int chunkZ = Math.floorDiv(location.getBlockZ(), 16);
+			return RegionKeyUtil.getRegionId(location.getWorld().getUID(), chunkX, chunkZ, getRegionSizeChunks());
+		}
 		return RegionKeyUtil.getRegionId(location.getChunk(), getRegionSizeChunks());
+	}
+
+	public Location getSpawnerLocation(World world, CreatureSpawner spawner) {
+		if (compatibilityMode == CompatibilityMode.FLAMEMC) {
+			// A FlameMC block state snapshot can carry coordinates but have no world.
+			return new Location(world, spawner.getX(), spawner.getY(), spawner.getZ());
+		}
+		return spawner.getLocation();
 	}
 
 	private File getRegionFile(String regionId) {
@@ -631,12 +654,18 @@ public class SpawnerManager {
 		private final Map<String, SpawnerSnapshot> spawners = new HashMap<>();
 	}
 
-	public void applySpawnerSettings(CreatureSpawner spawner) {
+	public boolean applySpawnerSettings(World world, CreatureSpawner spawner) {
 		if (!shouldApplySpawnerSettings()) {
-			return;
+			return false;
 		}
 
-		String entityTypeName = spawner.getSpawnedType().name();
+		boolean flameMcMode = compatibilityMode == CompatibilityMode.FLAMEMC;
+		EntityType entityType = spawner.getSpawnedType();
+		if (flameMcMode && (!spawner.isPlaced() || entityType == null)) {
+			return false;
+		}
+
+		String entityTypeName = entityType.name();
 
 		int requiredPlayerRange = Math.max(1, getRequiredPlayerRange(entityTypeName));
 		int spawnRange = Math.max(1, getSpawnRange(entityTypeName));
@@ -660,14 +689,18 @@ public class SpawnerManager {
 			spawner.setDelay(minDelayTicks);
 		}
 
-		spawner.update(true, false);
+		// In FlameMC mode, do not replace a block that changed after the snapshot was taken.
+		boolean updated = spawner.update(!flameMcMode, false);
+		if (flameMcMode && !updated) {
+			return false;
+		}
 
 		if (shouldLogSpawnerSettingsApply()) {
 			plugin.getLogger().info(
 					"[SpawnerDebug] Applied settings to " +
 							entityTypeName +
 							" spawner at " +
-							formatLocation(spawner.getLocation()) +
+							formatLocation(getSpawnerLocation(world, spawner)) +
 							", range=" + requiredPlayerRange +
 							", spawnRange=" + spawnRange +
 							", spawnCount=" + spawnCount +
@@ -675,6 +708,7 @@ public class SpawnerManager {
 							", maxDelayTicks=" + maxDelayTicks
 			);
 		}
+		return true;
 	}
 
 	public boolean shouldApplySpawnerSettings() {
@@ -769,8 +803,7 @@ public class SpawnerManager {
 		for (World world : Bukkit.getWorlds()) {
 			for (Chunk chunk : world.getLoadedChunks()) {
 				for (BlockState blockState : chunk.getTileEntities()) {
-					if (blockState instanceof CreatureSpawner spawner) {
-						applySpawnerSettings(spawner);
+					if (blockState instanceof CreatureSpawner spawner && applySpawnerSettings(world, spawner)) {
 						appliedCount++;
 					}
 				}
@@ -786,19 +819,23 @@ public class SpawnerManager {
 
 		for (World world : Bukkit.getWorlds()) {
 			for (Chunk chunk : world.getLoadedChunks()) {
-				refreshChunkSpawnerResources(chunk);
+				refreshChunkSpawnerResources(world, chunk);
 			}
 		}
 	}
 
-	public void refreshChunkSpawnerResources(Chunk chunk) {
+	public void refreshChunkSpawnerResources(World world, Chunk chunk) {
 		if (!isEnabled() || !shouldRegenWhileInactiveLoaded()) {
 			return;
 		}
 
 		for (BlockState blockState : chunk.getTileEntities()) {
 			if (blockState instanceof CreatureSpawner spawner) {
-				refreshKnownSpawnerResource(spawner.getLocation(), spawner.getSpawnedType());
+				EntityType entityType = spawner.getSpawnedType();
+				if (compatibilityMode == CompatibilityMode.FLAMEMC && entityType == null) {
+					continue;
+				}
+				refreshKnownSpawnerResource(getSpawnerLocation(world, spawner), entityType);
 			}
 		}
 	}
@@ -912,5 +949,10 @@ public class SpawnerManager {
 		touchRegion(regionId);
 		markRegionDirty(regionId);
 		return pool.resource;
+	}
+
+	private enum CompatibilityMode {
+		PAPER,
+		FLAMEMC
 	}
 }

@@ -1,5 +1,8 @@
 # Whether the spawner output limit module is enabled.
 enabled: true
+compatibility:
+  # PAPER uses the standard Bukkit lookup. FLAMEMC uses the scan's world and the spawner's coordinates.
+  mode: "PAPER"
 debug:
   # Whether spawner debug logs are enabled.
   enabled: false

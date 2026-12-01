@@ -17,6 +17,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Level;
 
 public class NaturalSpawnManager {
 
@@ -34,7 +35,10 @@ public class NaturalSpawnManager {
 
 	private File dataRootFolder;
 
+	// The manager monitor protects the resource tables, configuration and region state.
+	// If both locks are needed, take the manager monitor before dataSaveLock.
 	private final Object dataSaveLock = new Object();
+	private long saveGeneration;
 
 	private final AsyncSaveGuard asyncSaveGuard = new AsyncSaveGuard();
 
@@ -42,7 +46,7 @@ public class NaturalSpawnManager {
 		this.plugin = plugin;
 	}
 
-	public void load() {
+	public synchronized void load() {
 		loadModuleConfig();
 		loadDataRoot();
 
@@ -53,6 +57,14 @@ public class NaturalSpawnManager {
 		asyncSaveGuard.clear();
 
 		plugin.getLogger().info("Natural spawn regional data storage initialized.");
+	}
+
+	public synchronized void reload() {
+		save();
+		if (regionState.getDirtyRegionCount() > 0) {
+			throw new IllegalStateException("Natural spawn data could not be saved before reload.");
+		}
+		load();
 	}
 
 	private void loadModuleConfig() {
@@ -68,9 +80,7 @@ public class NaturalSpawnManager {
 	}
 
 
-	private void ensureRegionLoaded(Chunk chunk) {
-		String regionId = getRegionId(chunk);
-
+	private void ensureRegionLoaded(String regionId) {
 		if (regionState.isLoaded(regionId)) {
 			regionState.touch(regionId);
 			return;
@@ -135,84 +145,95 @@ public class NaturalSpawnManager {
 		enforceLoadedRegionLimit();
 	}
 
-	public void save() {
+	public synchronized void save() {
 		cleanup();
+		SaveBatch batch = createSaveBatch();
 
-		Map<String, Long> regionsToSave = regionState.snapshotDirtyVersions();
-
-		if (regionsToSave.isEmpty()) {
-			int unloadedRegions = enforceLoadedRegionLimit();
-
-			RegionSaveCompletionHelper.logUnloadedRegions(plugin, "Natural_Spawn_Rate_Limit", unloadedRegions);
-
-			return;
+		synchronized (dataSaveLock) {
+			// A pending async snapshot must not overwrite this final save.
+			saveGeneration++;
+			asyncSaveGuard.clear();
+			writeSaveBatch(batch);
 		}
-
-		Map<String, RegionSnapshot> snapshots = createRegionSnapshots(regionsToSave.keySet());
-
-		RegionSnapshotWriteHelper.writeSnapshots(
-				dataSaveLock,
-				snapshots,
-				this::writeRegionSnapshot
-		);
-
-		RegionSaveCompletionHelper.clearSavedDirtyRegions(regionState, regionsToSave);
-
-		int unloadedRegions = enforceLoadedRegionLimit();
-
-		RegionSaveCompletionHelper.logUnloadedRegions(plugin, "Natural_Spawn_Rate_Limit", unloadedRegions);
+		finishSavedRegions(batch.savedVersions());
 	}
 
 	public void saveAsync() {
-		if (dataRootFolder == null) {
+		SaveBatch batch = prepareAsyncSave();
+		if (batch == null) {
 			return;
 		}
 
-		if (!asyncSaveGuard.tryStart()) {
-			return;
+		try {
+			Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> writeAsync(batch));
+		} catch (RuntimeException exception) {
+			finishAsyncSave(batch);
+			throw exception;
 		}
+	}
 
-		cleanup();
-
-		Map<String, Long> regionsToSave = regionState.snapshotDirtyVersions();
-
-		if (regionsToSave.isEmpty()) {
-			int unloadedRegions = enforceLoadedRegionLimit();
-
-			RegionSaveCompletionHelper.logUnloadedRegions(plugin, "Natural_Spawn_Rate_Limit", unloadedRegions);
-
+	private synchronized SaveBatch prepareAsyncSave() {
+		if (dataRootFolder == null || !asyncSaveGuard.tryStart()) {
+			return null;
+		}
+		try {
+			cleanup();
+			SaveBatch batch = createSaveBatch();
+			if (!batch.snapshots().isEmpty()) {
+				return batch;
+			}
 			asyncSaveGuard.finish();
-			if (asyncSaveGuard.consumeQueued() && plugin.isEnabled()) {
-				Bukkit.getScheduler().runTask(plugin, this::saveAsync);
-			}
-
-			return;
+			return null;
+		} catch (RuntimeException exception) {
+			asyncSaveGuard.finish();
+			throw exception;
 		}
+	}
 
-		Map<String, RegionSnapshot> snapshots = createRegionSnapshots(regionsToSave.keySet());
+	private SaveBatch createSaveBatch() {
+		Map<String, Long> versions = regionState.snapshotDirtyVersions();
+		return new SaveBatch(saveGeneration, versions, createRegionSnapshots(versions.keySet()), new HashMap<>());
+	}
 
-		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-			try {
-				RegionSnapshotWriteHelper.writeSnapshots(
-						dataSaveLock,
-						snapshots,
-						this::writeRegionSnapshot
-				);
-			} finally {
-				Bukkit.getScheduler().runTask(plugin, () -> {
-					RegionSaveCompletionHelper.clearSavedDirtyRegions(regionState, regionsToSave);
-
-					int unloadedRegions = enforceLoadedRegionLimit();
-
-					RegionSaveCompletionHelper.logUnloadedRegions(plugin, "Natural_Spawn_Rate_Limit", unloadedRegions);
-
-					asyncSaveGuard.finish();
-					if (asyncSaveGuard.consumeQueued() && plugin.isEnabled()) {
-						saveAsync();
-					}
-				});
+	private void writeAsync(SaveBatch batch) {
+		try {
+			synchronized (dataSaveLock) {
+				if (batch.generation() == saveGeneration) {
+					writeSaveBatch(batch);
+				}
 			}
-		});
+		} finally {
+			if (finishAsyncSave(batch) && plugin.isEnabled()) {
+				saveAsync();
+			}
+		}
+	}
+
+	private void writeSaveBatch(SaveBatch batch) {
+		for (Map.Entry<String, RegionSnapshot> entry : batch.snapshots().entrySet()) {
+			String regionId = entry.getKey();
+			if (writeRegionSnapshot(regionId, entry.getValue())) {
+				batch.savedVersions().put(regionId, batch.versions().get(regionId));
+			}
+		}
+	}
+
+	private synchronized boolean finishAsyncSave(SaveBatch batch) {
+		if (batch.generation() != saveGeneration) {
+			return false;
+		}
+		try {
+			finishSavedRegions(batch.savedVersions());
+		} finally {
+			asyncSaveGuard.finish();
+		}
+		return asyncSaveGuard.consumeQueued();
+	}
+
+	private void finishSavedRegions(Map<String, Long> savedVersions) {
+		RegionSaveCompletionHelper.clearSavedDirtyRegions(regionState, savedVersions);
+		int unloadedRegions = enforceLoadedRegionLimit();
+		RegionSaveCompletionHelper.logUnloadedRegions(plugin, "Natural_Spawn_Rate_Limit", unloadedRegions);
 	}
 
 	private Map<String, RegionSnapshot> createRegionSnapshots(Set<String> regionIds) {
@@ -273,16 +294,15 @@ public class NaturalSpawnManager {
 		return snapshots;
 	}
 
-	private void writeRegionSnapshot(String regionId, RegionSnapshot snapshot) {
+	private boolean writeRegionSnapshot(String regionId, RegionSnapshot snapshot) {
 		File regionFile = getRegionFile(regionId);
 
 		if (snapshot.chunks.isEmpty()) {
-			RegionFileIoHelper.deleteEmptyRegionFile(
+			return RegionFileIoHelper.deleteEmptyRegionFile(
 					plugin,
 					regionFile,
 					"Unable to delete empty natural spawn region data file"
 			);
-			return;
 		}
 		RegionFileIoHelper.ensureParentFolderExists(regionFile);
 
@@ -310,15 +330,17 @@ public class NaturalSpawnManager {
 			}
 		}
 
-		RegionFileIoHelper.saveRegionConfig(
-				plugin,
-				regionConfig,
-				regionFile,
-				"An error occurred when saving natural spawn region data file"
-		);
+		try {
+			regionConfig.save(regionFile);
+			return true;
+		} catch (IOException exception) {
+			plugin.getLogger().log(Level.WARNING,
+					"An error occurred when saving natural spawn region data file: " + regionFile, exception);
+			return false;
+		}
 	}
 
-	public void cleanup() {
+	public synchronized void cleanup() {
 		int removed = cleanupAndGetRemovedCount();
 
 		if (removed > 0) {
@@ -330,7 +352,7 @@ public class NaturalSpawnManager {
 		RegionSaveCompletionHelper.logUnloadedRegions(plugin, "Natural_Spawn_Rate_Limit", unloadedRegions);
 	}
 
-	public int cleanupAndGetRemovedCount() {
+	public synchronized int cleanupAndGetRemovedCount() {
 		long now = System.currentTimeMillis();
 
 		int before = getTrackedChunkCount();
@@ -424,7 +446,7 @@ public class NaturalSpawnManager {
 		return totalFullOrMissing && noEntityPools;
 	}
 
-	public int getTrackedChunkCount() {
+	public synchronized int getTrackedChunkCount() {
 		Set<String> allChunkKeys = new HashSet<>();
 		allChunkKeys.addAll(totalPools.keySet());
 		allChunkKeys.addAll(entityPools.keySet());
@@ -432,15 +454,15 @@ public class NaturalSpawnManager {
 		return allChunkKeys.size();
 	}
 
-	public int getLoadedRegionCount() {
+	public synchronized int getLoadedRegionCount() {
 		return regionState.getLoadedRegionCount();
 	}
 
-	public int getDirtyRegionCount() {
+	public synchronized int getDirtyRegionCount() {
 		return regionState.getDirtyRegionCount();
 	}
 
-	public int unloadSavedEmptyRegions() {
+	public synchronized int unloadSavedEmptyRegions() {
 		return RegionUnloadHelper.unloadSavedEmptyRegions(
 				regionState,
 				shouldUnloadEmptyRegionsAfterSave(),
@@ -448,7 +470,7 @@ public class NaturalSpawnManager {
 		);
 	}
 
-	public int enforceLoadedRegionLimit() {
+	public synchronized int enforceLoadedRegionLimit() {
 		return RegionUnloadHelper.enforceLoadedRegionLimit(
 				plugin,
 				"Natural_Spawn_Rate_Limit",
@@ -514,44 +536,35 @@ public class NaturalSpawnManager {
 		return asyncSaveGuard.isQueued();
 	}
 
-	private void touch(String chunkKey) {
-		lastAccessTimes.put(chunkKey, System.currentTimeMillis());
-		markRegionDirty(getRegionIdFromChunkKey(chunkKey));
-	}
-
-	private void touchRegion(String regionId) {
-		regionState.touch(regionId);
-	}
-
 	private void markRegionDirty(String regionId) {
 		regionState.markDirty(regionId);
 	}
 
-	public boolean isEnabled() {
+	public synchronized boolean isEnabled() {
 		return moduleConfig.getBoolean("enabled", true);
 	}
 
-	public boolean isDebugEnabled() {
+	public synchronized boolean isDebugEnabled() {
 		return moduleConfig.getBoolean("debug.enabled", false);
 	}
 
-	public boolean shouldLogAllCreatureSpawns() {
+	public synchronized boolean shouldLogAllCreatureSpawns() {
 		return moduleConfig.getBoolean("debug.log-all-creature-spawns", false);
 	}
 
-	public boolean shouldLogIgnoredSpawnReasons() {
+	public synchronized boolean shouldLogIgnoredSpawnReasons() {
 		return moduleConfig.getBoolean("debug.log-ignored-spawn-reasons", true);
 	}
 
-	public boolean shouldLogConsume() {
+	public synchronized boolean shouldLogConsume() {
 		return moduleConfig.getBoolean("debug.log-consume", true);
 	}
 
-	public boolean shouldLogCancel() {
+	public synchronized boolean shouldLogCancel() {
 		return moduleConfig.getBoolean("debug.log-cancel", true);
 	}
 
-	public void setDebug(boolean enabled, boolean logAllCreatureSpawns) {
+	public synchronized void setDebug(boolean enabled, boolean logAllCreatureSpawns) {
 		moduleConfig.set("debug.enabled", enabled);
 		moduleConfig.set("debug.log-all-creature-spawns", logAllCreatureSpawns);
 
@@ -579,7 +592,7 @@ public class NaturalSpawnManager {
 		plugin.getLogger().info("[NaturalSpawnDebug] " + message);
 	}
 
-	public boolean shouldLimitSpawnReason(CreatureSpawnEvent.SpawnReason spawnReason) {
+	public synchronized boolean shouldLimitSpawnReason(CreatureSpawnEvent.SpawnReason spawnReason) {
 		List<String> limitedReasons = moduleConfig.getStringList("limited-spawn-reasons");
 
 		if (limitedReasons.isEmpty()) {
@@ -597,65 +610,46 @@ public class NaturalSpawnManager {
 		return false;
 	}
 
-	public boolean tryConsumeSpawnResource(Chunk chunk, EntityType entityType) {
-		ensureRegionLoaded(chunk);
-
-		String chunkKey = getChunkKey(chunk);
-		String regionId = getRegionId(chunk);
-		String entityTypeName = entityType.name();
-
-		touch(chunkKey);
-
-		SpawnPool totalPool = totalPools.computeIfAbsent(chunkKey, key -> createTotalPool());
-		applyTotalRegen(totalPool);
-
-		if (totalPool.resource <= 0) {
-			return false;
-		}
-
-		if (hasEntityLimit(entityTypeName)) {
-			Map<String, SpawnPool> perChunkEntityPools = entityPools.computeIfAbsent(chunkKey, key -> new HashMap<>());
-
-			SpawnPool entityPool = perChunkEntityPools.computeIfAbsent(
-					entityTypeName,
-					key -> createEntityPool(entityTypeName)
-			);
-
-			applyEntityRegen(entityTypeName, entityPool);
-
-			if (entityPool.resource <= 0) {
-				return false;
-			}
-
-			entityPool.resource--;
-		}
-
-		totalPool.resource--;
-		markRegionDirty(regionId);
-
-		return true;
+	public SpawnResult consumeSpawnResource(Chunk chunk, EntityType entityType) {
+		return consumeSpawnResource(getChunkKey(chunk), entityType.name());
 	}
 
-	public int getRemainingTotalResource(Chunk chunk) {
-		ensureRegionLoaded(chunk);
-
-		String chunkKey = getChunkKey(chunk);
-		String regionId = getRegionId(chunk);
-
-		touch(chunkKey);
+	private synchronized SpawnResult consumeSpawnResource(String chunkKey, String entityTypeName) {
+		String regionId = getRegionIdFromChunkKey(chunkKey);
+		ensureRegionLoaded(regionId);
+		lastAccessTimes.put(chunkKey, System.currentTimeMillis());
 
 		SpawnPool totalPool = totalPools.computeIfAbsent(chunkKey, key -> createTotalPool());
 		applyTotalRegen(totalPool);
 
-		markRegionDirty(regionId);
+		SpawnPool entityPool = null;
+		if (hasEntityLimit(entityTypeName)) {
+			Map<String, SpawnPool> perChunkEntityPools = entityPools.computeIfAbsent(chunkKey, key -> new HashMap<>());
+			entityPool = perChunkEntityPools.computeIfAbsent(entityTypeName, key -> createEntityPool(entityTypeName));
+			applyEntityRegen(entityTypeName, entityPool);
+		}
 
-		return totalPool.resource;
+		// Verify both limits before spending either. Cleanup and saves cannot run between these steps.
+		int totalBefore = totalPool.resource;
+		int entityBefore = entityPool == null ? -1 : entityPool.resource;
+		boolean allowed = totalBefore > 0 && (entityPool == null || entityBefore > 0);
+		if (allowed) {
+			totalPool.resource--;
+			if (entityPool != null) {
+				entityPool.resource--;
+			}
+		}
+		markRegionDirty(regionId);
+		return new SpawnResult(allowed, totalBefore, totalPool.resource, entityBefore,
+				entityPool == null ? -1 : entityPool.resource);
 	}
 
 	public int peekRemainingTotalResource(Chunk chunk) {
-		ensureRegionLoaded(chunk);
+		return peekRemainingTotalResource(getChunkKey(chunk));
+	}
 
-		String chunkKey = getChunkKey(chunk);
+	private synchronized int peekRemainingTotalResource(String chunkKey) {
+		ensureRegionLoaded(getRegionIdFromChunkKey(chunkKey));
 
 		SpawnPool totalPool = totalPools.get(chunkKey);
 
@@ -668,44 +662,16 @@ public class NaturalSpawnManager {
 		return totalPool.resource;
 	}
 
-	public int getRemainingEntityResource(Chunk chunk, EntityType entityType) {
-		String entityTypeName = entityType.name();
-
-		if (!hasEntityLimit(entityTypeName)) {
-			return -1;
-		}
-
-		ensureRegionLoaded(chunk);
-
-		String chunkKey = getChunkKey(chunk);
-		String regionId = getRegionId(chunk);
-
-		touch(chunkKey);
-
-		Map<String, SpawnPool> perChunkEntityPools = entityPools.computeIfAbsent(chunkKey, key -> new HashMap<>());
-
-		SpawnPool entityPool = perChunkEntityPools.computeIfAbsent(
-				entityTypeName,
-				key -> createEntityPool(entityTypeName)
-		);
-
-		applyEntityRegen(entityTypeName, entityPool);
-
-		markRegionDirty(regionId);
-
-		return entityPool.resource;
+	public int peekRemainingEntityResource(Chunk chunk, EntityType entityType) {
+		return peekRemainingEntityResource(getChunkKey(chunk), entityType.name());
 	}
 
-	public int peekRemainingEntityResource(Chunk chunk, EntityType entityType) {
-		String entityTypeName = entityType.name();
-
+	private synchronized int peekRemainingEntityResource(String chunkKey, String entityTypeName) {
 		if (!hasEntityLimit(entityTypeName)) {
 			return -1;
 		}
 
-		ensureRegionLoaded(chunk);
-
-		String chunkKey = getChunkKey(chunk);
+		ensureRegionLoaded(getRegionIdFromChunkKey(chunkKey));
 
 		Map<String, SpawnPool> perChunkEntityPools = entityPools.get(chunkKey);
 
@@ -786,33 +752,33 @@ public class NaturalSpawnManager {
 		return moduleConfig.isConfigurationSection("per-entity." + entityTypeName);
 	}
 
-	public int getTotalMaxResource() {
+	public synchronized int getTotalMaxResource() {
 		return moduleConfig.getInt("total.max-resource", 500);
 	}
 
-	public int getTotalRegenIntervalSeconds() {
+	public synchronized int getTotalRegenIntervalSeconds() {
 		return moduleConfig.getInt("total.regen-interval-seconds", 600);
 	}
 
-	public int getTotalRegenAmount() {
+	public synchronized int getTotalRegenAmount() {
 		return moduleConfig.getInt("total.regen-amount", 25);
 	}
 
-	public int getEntityMaxResource(String entityTypeName) {
+	public synchronized int getEntityMaxResource(String entityTypeName) {
 		return moduleConfig.getInt(
 				"per-entity." + entityTypeName + ".max-resource",
 				getTotalMaxResource()
 		);
 	}
 
-	public int getEntityRegenIntervalSeconds(String entityTypeName) {
+	public synchronized int getEntityRegenIntervalSeconds(String entityTypeName) {
 		return moduleConfig.getInt(
 				"per-entity." + entityTypeName + ".regen-interval-seconds",
 				getTotalRegenIntervalSeconds()
 		);
 	}
 
-	public int getEntityRegenAmount(String entityTypeName) {
+	public synchronized int getEntityRegenAmount(String entityTypeName) {
 		return moduleConfig.getInt(
 				"per-entity." + entityTypeName + ".regen-amount",
 				getTotalRegenAmount()
@@ -835,7 +801,7 @@ public class NaturalSpawnManager {
 		return storageConfig.shouldUnloadEmptyRegionsAfterSave();
 	}
 
-	public int getMaxLoadedRegions() {
+	public synchronized int getMaxLoadedRegions() {
 		return storageConfig.getMaxLoadedRegions();
 	}
 
@@ -853,10 +819,6 @@ public class NaturalSpawnManager {
 
 	private String getChunkKey(Chunk chunk) {
 		return RegionKeyUtil.getChunkKey(chunk);
-	}
-
-	private String getRegionId(Chunk chunk) {
-		return RegionKeyUtil.getRegionId(chunk, getRegionSizeChunks());
 	}
 
 	private String getRegionIdFromChunkKey(String chunkKey) {
@@ -895,5 +857,16 @@ public class NaturalSpawnManager {
 
 	private static class RegionSnapshot {
 		private final Map<String, ChunkSnapshot> chunks = new HashMap<>();
+	}
+
+	private record SaveBatch(
+			long generation,
+			Map<String, Long> versions,
+			Map<String, RegionSnapshot> snapshots,
+			Map<String, Long> savedVersions
+	) {
+	}
+
+	public record SpawnResult(boolean allowed, int totalBefore, int totalAfter, int entityBefore, int entityAfter) {
 	}
 }

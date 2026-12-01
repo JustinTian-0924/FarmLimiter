@@ -67,15 +67,8 @@ public class NaturalSpawnListener implements Listener {
 			return;
 		}
 
-		int totalBefore = naturalSpawnManager.getRemainingTotalResource(chunk);
-		int entityBefore = naturalSpawnManager.getRemainingEntityResource(chunk, entityType);
-
-		boolean allowed = naturalSpawnManager.tryConsumeSpawnResource(chunk, entityType);
-
-		int totalAfter = naturalSpawnManager.getRemainingTotalResource(chunk);
-		int entityAfter = naturalSpawnManager.getRemainingEntityResource(chunk, entityType);
-
-		if (!allowed) {
+		NaturalSpawnManager.SpawnResult result = naturalSpawnManager.consumeSpawnResource(chunk, entityType);
+		if (!result.allowed()) {
 			event.setCancelled(true);
 
 			if (naturalSpawnManager.isDebugEnabled() && naturalSpawnManager.shouldLogCancel()) {
@@ -86,8 +79,8 @@ public class NaturalSpawnListener implements Listener {
 								", world=" + chunk.getWorld().getName() +
 								", chunkX=" + chunk.getX() +
 								", chunkZ=" + chunk.getZ() +
-								", total=" + totalBefore + " -> " + totalAfter +
-								", entity=" + entityBefore + " -> " + entityAfter
+								", total=" + result.totalBefore() + " -> " + result.totalAfter() +
+								", entity=" + result.entityBefore() + " -> " + result.entityAfter()
 				);
 			}
 
@@ -102,8 +95,8 @@ public class NaturalSpawnListener implements Listener {
 							", world=" + chunk.getWorld().getName() +
 							", chunkX=" + chunk.getX() +
 							", chunkZ=" + chunk.getZ() +
-							", total=" + totalBefore + " -> " + totalAfter +
-							", entity=" + entityBefore + " -> " + entityAfter
+							", total=" + result.totalBefore() + " -> " + result.totalAfter() +
+							", entity=" + result.entityBefore() + " -> " + result.entityAfter()
 			);
 		}
 	}
